@@ -15,7 +15,12 @@
     ],
     "status": "blocked",
     "evidence": [
-      "evidence/FO-002/qualification.md"
+      "evidence/FO-002/qualification.md",
+      "evidence/FO-002/weights.sha256",
+      "evidence/FO-002/gpu-smoke.sh",
+      "evidence/FO-002/rocm-smoke.sh",
+      "evidence/FO-002/rocm_smoke.py",
+      "evidence/FO-002/controls.log"
     ]
   },
   "FO-003": {
@@ -26,6 +31,8 @@
     "status": "blocked",
     "evidence": [
       "evidence/FO-002/qualification.md",
+      "baton/model_fixture.py",
+      "evidence/FO-002/controls.log",
       "evidence/FO-032/external-protocol.md"
     ]
   },
@@ -37,6 +44,8 @@
     "status": "blocked",
     "evidence": [
       "evidence/FO-004/spike.json",
+      "evidence/FO-004/workflow.log",
+      "tests/test_workflow.py",
       "evidence/FO-032/external-protocol.md"
     ]
   },

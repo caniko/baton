@@ -1,4 +1,4 @@
-# External qualification handoff · no observations yet
+# External qualification handoff · no release benchmarks yet
 
 Do not enable a profile from this checklist. Keep the application revision, immutable configuration and input hashes, command line, hardware, runtime lock, model/processor notices, resource ceiling, operator, date and raw results with each run. Keep media and notes private. No paid work or footage transfer is authorized. See [the disabled candidate matrix](../FO-002/qualification.md).
 
@@ -26,6 +26,22 @@ Archive individual forms and randomization, then unblind to a JSON array of `Rat
 
 ## D · Resolve (G25, G29)
 
-With the local dependencies installed and `BATON_HOME` private, run `.venv/bin/python -m baton.spike "$BATON_HOME/markers"` once against a new path. In `markers-relocated`, verify `sha256sum -c checksums.sha256`. The SDK test writes Timeline.1, Track.1, Clip.2, ExternalReference.1 with zero media origins, relative ProRes 422 HQ media and a continuous PCM16 stereo WAV. At 30000/1001 fps, verify cuts at 0, 13, 30; total 54 frames and 86486 samples. Compare flashes and clicks at frames 0, 12, 13, 29, 30 and 53 against [the spike receipt](../FO-004/spike.json).
+**Target, not installed:** DaVinci Resolve free 21.1.2, Linux x86-64 build 10 on Atlas, NixOS 27.05. [Blackmagic's catalogue](https://www.blackmagicdesign.com/api/support/us/downloads.json) lists Linux download `8b9041dd175d4245b5a19a03a7700e77` with registration required. Canix `73a4f7c2c0c463a12356b618f63d2fefd6f72dea` exposes `legacyPackages.x86_64-linux.atlas-davinci-resolve`. It uses [Harbor](https://github.com/caniko/harbor/tree/3f7aeb91a4494e195bac665cf3e76b4de8c322d7)'s [command environment](https://github.com/caniko/harbor-meta/blob/1daef83747fe5723dfd41ba055b0397b136d921b/lib/runtime.nix) and [the pinned Nixpkgs package](https://github.com/NixOS/nixpkgs/blob/e713fda5ec9fad59317d86214b1ee646a11896ea/pkgs/by-name/da/davinci-resolve/package.nix), replacing its registration POST with an owner-supplied ZIP.
 
-Also export a mixed-source application project with trims, repeated and reordered sources, a silent occurrence, a locked unchanged shot and approved alternate takes. Record exact Resolve edition, build, OS and reviewer. Import `timeline.otio`, check every selected version, online link, cut and total against the manifest. Measure beginning, cut and end A/V offsets (within one frame, no drift). Move the whole folder, make the old location unavailable, relink from the new root if prompted and repeat. Keep screenshots, measured offsets, relink steps, limitations and sign-off. A different interchange format or SDK-only check cannot pass G29.
+The flake evaluated. The Harbor runtime built locally without publication. `clinfo -l` under that wrapper saw AMD `gfx1100`, and `glxinfo -B` saw the RX 7900 XTX on XWayland. The source build stopped with the expected missing-file message. No host switch. The [Linux codec table](https://documents.blackmagicdesign.com/SupportNotes/DaVinci_Resolve_21_Supported_Codec_List.pdf) is not evidence for this NixOS and AMD combination.
+
+The owner registers with [Blackmagic](https://www.blackmagicdesign.com/support/download/8b9041dd175d4245b5a19a03a7700e77/Linux) and keeps `DaVinci_Resolve_21.1.2_Linux.zip` intact. Only the owner accepts any terms. From the Canix checkout, with the path to the ZIP in `ZIP`:
+
+```sh
+test "$(nix hash path "$ZIP")" = 'sha256-NBLM7UyaVEwG4801p9fXWpeKgPPaG/p1pFJZFhXQnq0=' &&
+  nix store add --mode nar "$ZIP" &&
+  canix cache binary build .#legacyPackages.x86_64-linux.atlas-davinci-resolve --no-push --max-jobs 1 --cores 2
+```
+
+Launch `bin/davinci-resolve` under the resulting store path. Confirm edition and build in About. Unpack the private `resolve-imports.zip` (SHA-256 `8a100425ad10c8b8b66e3ac8d61d58ff24aa639ae9855eb934e84f4193048d1d`), then use **File → Import → Timeline** on each `timeline.otio` ([Blackmagic import instructions](https://documents.blackmagicdesign.com/SupportNotes/DaVinci_Resolve_18.5_New_Features_Guide.pdf), p. 10). Before moving either folder, record initial links and A/V offsets.
+
+In each folder, verify `sha256sum -c checksums.sha256`. The marker fixture uses Timeline.1, Track.1, Clip.2, ExternalReference.1 with zero media origins, relative ProRes 422 HQ media and a continuous PCM16 stereo WAV. At 30000/1001 fps, verify cuts at 0, 13, 30; total 54 frames and 86486 samples. Compare flashes and clicks at frames 0, 12, 13, 29, 30 and 53 against [the spike receipt](../FO-004/spike.json). To regenerate just that fixture, run `.venv/bin/python -m baton.spike "$BATON_HOME/markers"` once against a new path and check `markers-relocated`.
+
+The `mixed` folder came from [the application workflow](../FO-004/workflow.log), not the standalone writer. The first and last shots use the same ProRes/PCM source, trimmed `[8,21)` and `[0,24)`. The middle shot is silent H.264 `[2,19)`. Check that the first two use their approved versions, the last the locked original. Same sequence length and cuts as `markers`. Expect flashes at frames 0, 12, 30, 38, 50 and 53 and click starts at samples 0, 19219, 48048, 60861, 80080 and 84885. No click in the silent shot.
+
+Check every selected version, online link, cut and total against the manifest. Measure beginning, cut and end A/V offsets (within one frame, no drift). Move the whole folder, make the old location unavailable, relink from the new root if prompted and repeat. Keep screenshots, measured offsets, relink steps, limitations and reviewer sign-off. A different interchange format or SDK-only check cannot pass G29.

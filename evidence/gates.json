@@ -2,12 +2,14 @@
   "release": "pilot_incomplete",
   "baseline": "0acc37453d01a5715731ce8f8903a6e457356c522e547ec01082739540cf6f61",
   "application_revision": "3bd14cb210c862994efbd9c5d4a61ce359a169a96e8419317f5ecb057f7e6951",
+  "fixture_revision": "e3aed7748daf4ee85deef0e5a6801eda633606e7510c63efa70286e12812c69a",
+  "control_probe_revision": "e0e7ab6e441e25184452439ce2efe293594c4ebe382e3c2975444046edfb1c39",
   "branch": "feature/finishing-workspace",
   "as_of": "2026-12-14",
   "environments": {
     "local-pilot": {
       "platform": "Linux 7.3.6-cachyos-lto x86_64",
-      "hardware": "AMD Navi 31, 25753026560 bytes VRAM reported. CPU-only media; GPU not qualified.",
+      "hardware": "AMD Navi 31, 25753026560 bytes VRAM reported. CPU-only application media. Separate isolated control probes, no qualified generator.",
       "runtime": "CPython 3.13.14; PostgreSQL 19.0; uv 0.13.9; Node 24.22.3; npm 11.19.1",
       "packages": "FastAPI 0.168.0; Pydantic 2.14.4; SQLAlchemy 2.1.10; Alembic 1.20.1; psycopg 3.3.10; NumPy 2.5.5; OpenCV 5.1.0; React 19.3.1; Vite 7.3.8",
       "media": "FFmpeg/ffprobe n8.0.1-48-g0592be14ff-20260116 GPL; OTIO 0.18.1; RGB16 Rec.709 SDR; WebM VP9/Opus; MOV ProRes 422 HQ/PCM24; MP4 x264/AAC",
@@ -165,12 +167,13 @@
         "tests/test_workflow.py",
         "evidence/FO-032/annotations.log",
         "evidence/FO-032/browser.log",
+        "evidence/FO-002/controls.log",
         "evidence/FO-002/qualification.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "Authored anchors, expanded support, missing-frame rejection and manual matte export tested. No SAM propagation, occlusion or confidence evidence."
+      "observation": "Manual support review and export tested. Isolated SAM tracked 120 frames, suppressed eight hidden frames in both directions and retained a correction. No application tracking, confidence alerts or review of propagated support."
     },
     "G11": {
       "title": "Exactly three typed routes and unsupported notes",
@@ -232,12 +235,13 @@
       "artifacts": [
         "tests/test_clock.py",
         "evidence/FO-032/pytest.log",
-        "evidence/FO-002/qualification.md"
+        "evidence/FO-002/qualification.md",
+        "evidence/FO-002/controls.log"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "One-frame, five-second and long draft windows cover each core once. Native padding and crop not tested with an actual adapter."
+      "observation": "Draft windows cover every core once. The Wan reader preserved 81 native frame IDs including padding. No generated output cropped and mapped back to source cadence."
     },
     "G16": {
       "title": "Temporal seams and structural failures",
@@ -362,12 +366,13 @@
         "tests/test_workflow.py",
         "evidence/FO-032/pytest.log",
         "evidence/FO-004/spike.json",
+        "evidence/FO-004/workflow.log",
         "evidence/FO-028/selected.json"
       ],
       "executed_at": "2026-12-14",
       "environment": "local-pilot",
       "reviewer": null,
-      "observation": "Two finals and three explicit originals only; alternatives separate. SDK and ZIP checks, portable paths, exported matte, 60 frames / 96096 samples. Separate moved 54-frame fixture. Not a Resolve result."
+      "observation": "Two finals and three explicit originals only; alternatives separate. SDK and ZIP checks, portable paths, exported matte, 60 frames / 96096 samples. Both moved marker and mixed-source folders verified at 54 frames / 86486 samples. Not a Resolve result."
     },
     "G26": {
       "title": "Single-user annotate/proxy/approve workflow",
@@ -413,12 +418,13 @@
       "state": "blocked",
       "artifacts": [
         "evidence/FO-004/spike.json",
+        "evidence/FO-004/workflow.log",
         "evidence/FO-032/external-protocol.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "SDK-only relocated marker fixture. No target Resolve edition, build, OS or operator observation."
+      "observation": "Target: Resolve Free 21.1.2 build 10 on Atlas, NixOS 27.05 x86-64. Harbor runtime sees AMD OpenCL and OpenGL. The registered installer is missing. No Resolve import, relink or operator observation."
     },
     "G30": {
       "title": "Private processing and bounded media execution",
@@ -440,12 +446,14 @@
       "state": "blocked",
       "artifacts": [
         "evidence/FO-002/qualification.md",
+        "evidence/FO-002/controls.log",
+        "evidence/FO-002/weights.sha256",
         "evidence/FO-032/external-protocol.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "Metadata inventory only. License closure, downloaded checkpoints, actual control consumption and real worker smoke tests missing."
+      "observation": "Verified SAM and Depth Small weights and ran both on isolated ROCm. Pinned VACE reader decoded both file pairs. No qualified runtime, complete license review, generated output or proof of joint control consumption."
     },
     "G32": {
       "title": "Fresh deployment and evidence-based release status",
