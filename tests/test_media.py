@@ -264,3 +264,12 @@ def test_G30_resource_rejection():
         space([8192, 8192], 1)
     with pytest.raises(Problem, match="working space"):
         space([3840, 2160], 10**12)
+
+
+def test_G30_codec_deadline(tmp_path, monkeypatch):
+    source = clip(tmp_path)
+    monkeypatch.setattr("baton.codec.TIMEOUT", 1)
+    with pytest.raises(Problem, match="exceeded its limits"):
+        with codec(["-readrate", "0.1", "-i", source, "-f", "null", "-"]):
+            pass
+    print("G30 one-second decoder wall deadline stopped throttled input")

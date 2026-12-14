@@ -252,7 +252,17 @@ def candidate(s, x, stage):
 
 def accepted(s, key):
     last = next((r for r in reversed(s["reviews"]) if r.get("version") == key), None)
-    require(last and last["accept"], "Accept the exact candidate first", "approval_stale", 409)
+    version = get(s["versions"], key)
+    require(
+        last
+        and last["accept"]
+        and last["stage"] == version["stage"]
+        and last["artifact"] == version["artifact"]
+        and last["plan_sha"] == version["plan_sha"],
+        "Accept the exact candidate first",
+        "approval_stale",
+        409,
+    )
     return last["sha"]
 
 
@@ -452,8 +462,47 @@ def authorize(c, s, key, x):
     return jobs
 
 
+def _check_lineage(s):
+    # The escape hatch includes rejected and superseded takes as well as current selections.
+    for v in s["versions"].values():
+        bundle = get(s["plans"], v["plan"])
+        authorization = get(s["authorizations"], v["plan"])
+        plan, quote = bundle["plan"], bundle["quote"]
+        op = next((o for o in plan["operations"] if o["id"] == v["operation"]), None)
+        src = get(s["sources"], v["source"])
+        parent = get(s["versions"], v["parent"]) if v["parent"] else src
+        require(
+            op
+            and op["shot"] == v["shot"]
+            and op["revision"] == v["revision"]
+            and op["source"] == v["source"]
+            and op["parent"] == v["parent"]
+            and op["note"]["parent_sha"] == parent["canonical"]
+            and op["note"] == get(s["notes"], op["note"]["id"])
+            and plan["stage"] == v["stage"]
+            and plan["sha"] == v["plan_sha"]
+            and authorization["plan_sha"] == quote["plan_sha"] == plan["sha"]
+            and authorization["quote_sha"] == quote["sha"]
+            and all(get(s["assets"], k)["sha"] == h for k, h in op["note"]["assets"].items()),
+            "Incomplete take provenance",
+            "export_incompatible",
+            409,
+        )
+        if v["stage"] == "final":
+            preview = get(s["versions"], v["preview"])
+            require(
+                preview["id"] == op["preview"]
+                and preview["artifact"] == op["preview_artifact"]
+                and preview["canonical"] == op["canonical"] == v["canonical"],
+                "Missing approved preview lineage",
+                "export_incompatible",
+                409,
+            )
+
+
 def selections(s):
     require(s["shots"], "Add shots before exporting")
+    _check_lineage(s)
     selected = []
     for sh in s["shots"]:
         key = sh["selection"]
@@ -461,13 +510,19 @@ def selections(s):
             key, "Accept each final or choose its unchanged original", "final_not_approved", 409
         )
         if key == "original":
+            src = get(s["sources"], sh["source"])
             approval = next(
-                r["sha"]
-                for r in reversed(s["reviews"])
-                if r.get("stage") == "original"
-                and r["shot"] == sh["id"]
-                and r["revision"] == sh["revision"]
+                (
+                    r["sha"]
+                    for r in reversed(s["reviews"])
+                    if r.get("stage") == "original"
+                    and r["shot"] == sh["id"]
+                    and r["revision"] == sh["revision"]
+                    and r["artifact"] == src["canonical"]
+                ),
+                None,
             )
+            require(approval, "Missing original selection record", "final_not_approved", 409)
         else:
             v = get(s["versions"], key)
             require(

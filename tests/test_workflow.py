@@ -187,12 +187,29 @@ def test_G08_G11_G18_G23_G24_G25(isolated, tmp_path):
         path + "/reviews",
         dict(decisions=[dict(**bind(v), accept=True, stage="final") for v in finals]),
     )
+    for table, key in (
+        ("plans", finals[0]["plan"]),
+        ("authorizations", batch["plan"]["id"]),
+        ("versions", finals[0]["preview"]),
+    ):
+        incomplete = w.read()
+        del incomplete[table][key]
+        with pytest.raises(Problem) as e:
+            domain.selections(incomplete)
+        assert e.value.code == "artifact_missing"
+    changed = w.read()
+    changed["versions"][finals[0]["id"]]["artifact"] = "0" * 64
+    with pytest.raises(Problem, match="exact candidate"):
+        domain.selections(changed)
+    print("G24 refused missing plan, authorization, preview and substituted final hash")
     w.send(path + "/exports")
     w.work()
     s = w.read()
     archive = verified(s["exports"][0]["artifact"])
     with ZipFile(archive) as z:
         z.extractall(tmp_path)
+        assert (HOME / "owner").read_bytes().strip() not in z.read("provenance.json")
+        assert str(HOME).encode() not in z.read("manifest.json")
     manifest = json.loads((tmp_path / "manifest.json").read_text())
     validate(tmp_path, manifest["cuts"], s["rate"])
     assert [c["version"] for c in manifest["cuts"]] == [sh["selection"] for sh in s["shots"]]
@@ -299,7 +316,7 @@ def test_G20_quote_and_rollback(isolated, monkeypatch):
     assert len(w.read()["jobs"]) == 1 and not w.read()["authorizations"]
 
 
-def test_G30(isolated):
+def test_G30(isolated, caplog):
     w = Workspace()
     assert TestClient(app, base_url=ORIGIN).get("/api/v1/projects").status_code == 403
     assert w.client.get(w.route, headers={"origin": "https://example.org"}).status_code == 403
@@ -319,6 +336,16 @@ def test_G30(isolated):
         ).status_code
         == 403
     )
+    receipt = w.client.put(
+        url, params={"project": w.p}, content=b"x", headers={"Idempotency-Key": uid()}
+    )
+    w.send(f"uploads/{x}/complete", dict(sha=receipt.json()["resource_id"], kind="video"))
+    assert worker.run_one("corrupt-input")
+    failed = w.read()["jobs"][0]
+    assert failed["state"] == "failed" and failed["error"]["code"] == "unsupported_media"
+    output = caplog.text + json.dumps(failed)
+    assert (HOME / "owner").read_text().strip() not in output and str(HOME) not in output
+    print("G30 rejected cross-project and oversized uploads; malformed input:", failed["error"])
     w.send(w.route + "/demo")
     w.work()
     (source,) = w.read()["sources"].values()
