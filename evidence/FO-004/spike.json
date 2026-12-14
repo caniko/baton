@@ -1,0 +1,59 @@
+{
+  "rate": "30000/1001",
+  "cuts": [
+    {
+      "id": "shot-0",
+      "path": "shots/0/picture.mov",
+      "source_range": [
+        8,
+        21
+      ],
+      "frames": 13,
+      "timeline_start": 0,
+      "locked": false
+    },
+    {
+      "id": "shot-1",
+      "path": "shots/1/picture.mov",
+      "source_range": [
+        2,
+        19
+      ],
+      "frames": 17,
+      "timeline_start": 13,
+      "locked": false
+    },
+    {
+      "id": "shot-2",
+      "path": "shots/2/picture.mov",
+      "source_range": [
+        0,
+        24
+      ],
+      "frames": 24,
+      "timeline_start": 30,
+      "locked": true
+    }
+  ],
+  "samples": 86486,
+  "markers": [
+    0,
+    19219,
+    20821,
+    46446,
+    48048,
+    84885
+  ],
+  "ffmpeg": "n8.0.1-48-g0592be14ff-20260116",
+  "otio": "0.18.1",
+  "resolve": "blocked",
+  "hashes": {
+    "README_IMPORT.md": "bf80b3ee1f4f56177ed742adfba4ec769e67c7cff1b654bca7a37b73b9287062",
+    "audio/sequence.wav": "7b7e9095b48e0cd308805fc2b8f34ff1c6ac1500a7a5a32965e74ef1510f66e1",
+    "manifest.json": "01d87c67e971b5564d740ab094665de6dba0a240e93db117df4f43b6cb10e852",
+    "shots/0/picture.mov": "c5213e52c9968d1f6127b6ec885f822fa53149f8400e0821981b3c731c7e6989",
+    "shots/1/picture.mov": "178ae6666a550d113efbdef1428da98d6619adf7dd7885b93b980b5b47518b0f",
+    "shots/2/picture.mov": "b7c4a27f4327a7c0981ec81ccbb3dd38ef7c84924727d45a505f9b855941d3ba",
+    "timeline.otio": "8624876efaaad05f310e67e1204477201cf129088604f693c928e04fde552854"
+  }
+}

@@ -1,0 +1,467 @@
+{
+  "release": "pilot_incomplete",
+  "baseline": "0acc37453d01a5715731ce8f8903a6e457356c522e547ec01082739540cf6f61",
+  "application_revision": "3bd14cb210c862994efbd9c5d4a61ce359a169a96e8419317f5ecb057f7e6951",
+  "branch": "feature/finishing-workspace",
+  "as_of": "2026-12-14",
+  "environments": {
+    "local-pilot": {
+      "platform": "Linux 7.3.6-cachyos-lto x86_64",
+      "hardware": "AMD Navi 31, 25753026560 bytes VRAM reported. CPU-only media; GPU not qualified.",
+      "runtime": "CPython 3.13.14; PostgreSQL 19.0; uv 0.13.9; Node 24.22.3; npm 11.19.1",
+      "packages": "FastAPI 0.168.0; Pydantic 2.14.4; SQLAlchemy 2.1.10; Alembic 1.20.1; psycopg 3.3.10; NumPy 2.5.5; OpenCV 5.1.0; React 19.3.1; Vite 7.3.8",
+      "media": "FFmpeg/ffprobe n8.0.1-48-g0592be14ff-20260116 GPL; OTIO 0.18.1; RGB16 Rec.709 SDR; WebM VP9/Opus; MOV ProRes 422 HQ/PCM24; MP4 x264/AAC",
+      "browser": "Playwright 1.66.0; Chromium 158.0.8127.88; Firefox 162.0",
+      "model": null,
+      "resolve": null,
+      "external_processing": false,
+      "budget_micros": 0
+    }
+  },
+  "fixture_inventory": "evidence/FO-032/fixtures.sha256",
+  "commands": "IMPLEMENTATION_STATUS.md",
+  "notes": "Paths relative to repository root. Non-passing entries may cite partial observations or protocols, never proof of a blocked workflow. Owner decisions in fixtures are automated. No independent review verdict.",
+  "benchmarks": {
+    "zero_collateral_damage": [
+      "G12",
+      "G13"
+    ],
+    "batch_turnaround": [
+      "G27"
+    ],
+    "style_cohesion": [
+      "G28"
+    ],
+    "clean_escape_hatch": [
+      "G25",
+      "G29"
+    ]
+  },
+  "cases": {
+    "G01": {
+      "title": "Exact clocks and assembled duration cap",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_clock.py",
+        "evidence/FO-032/pytest.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "All eight rates: last legal frame, +1 overflow, half-open trim and rounded label rejection."
+    },
+    "G02": {
+      "title": "Actual-stream ingest and color interpretation",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_media.py",
+        "evidence/FO-032/pytest.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Real H.264 and ProRes probes, renamed and corrupt files, SAR 2, 90° rotation, unknown range decision, HDR/log and video alpha rejection. Limited to the declared SDR profile."
+    },
+    "G03": {
+      "title": "VFR and native cadence mapping",
+      "state": "blocked",
+      "artifacts": [
+        "tests/test_clock.py",
+        "tests/test_media.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-002/qualification.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "VFR/B-frame presentation and final hold verified. No qualified model cadence round trip."
+    },
+    "G04": {
+      "title": "Source audio offsets and codec priming",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_media.py",
+        "evidence/FO-032/pytest.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Delayed 44.1 kHz mono AAC: canonical and decoded MP4/MOV stereo peak at sample 12000. Silence and fractional endpoint covered."
+    },
+    "G05": {
+      "title": "Cumulative audio allocation over many cuts",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_clock.py",
+        "evidence/FO-032/pytest.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "501 reversed one-frame cuts at 30000/1001 and 60000/1001: 802402 and 401201 samples, per-cut delta at most one. Reassembled contiguous PCM exactly."
+    },
+    "G06": {
+      "title": "PNG ordering, depth and explicit flattening",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_media.py",
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "16-bit PNG values retained through the specified transfer; rejected missing rate, holes, duplicates, reverse order and undeclared alpha. Both flatten backgrounds tested."
+    },
+    "G07": {
+      "title": "Scene detection is editorial and correctable",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_media.py",
+        "evidence/FO-032/pytest.log",
+        "tests/annotations.py",
+        "evidence/FO-032/annotations.log",
+        "evidence/FO-014/cuts-1-1.png",
+        "tests/test_clock.py"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": "Astra (UI screenshots and Playwright observations, not independent human QC)",
+      "observation": "Flash, translation and dissolve test: confirmed only 4. In Chromium unchecked false cuts 1 and 2, retained 4; replacement revisions retired the note. Long-shot window coverage tested separately."
+    },
+    "G08": {
+      "title": "Shot strip operations, locks and stale revisions",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "tests/test_clock.py",
+        "evidence/FO-032/pytest.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Lock prevented trim/split/move, crossing and selection. Stale revision and invalidated batch refused. Audio allocation and reorder checked independently."
+    },
+    "G09": {
+      "title": "Annotation identity and viewport transform",
+      "state": "pass",
+      "artifacts": [
+        "tests/annotations.py",
+        "evidence/FO-032/annotations.log",
+        "evidence/FO-014/cuts-1-1.png",
+        "evidence/FO-014/lasso-1-1.png",
+        "evidence/FO-014/lasso-2-2.png",
+        "tests/test_workflow.py"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": "Astra (UI screenshots and Playwright observations, not independent human QC)",
+      "observation": "Portrait input on square canvas, frame 3, DPR/zoom 1/1 and 2/2: identical lasso vertices and effective SHA-256. Bar start refused. Repeated-source trim/reorder kept occurrence identity."
+    },
+    "G10": {
+      "title": "Tracked-mask review and correction",
+      "state": "blocked",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/annotations.log",
+        "evidence/FO-032/browser.log",
+        "evidence/FO-002/qualification.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Authored anchors, expanded support, missing-frame rejection and manual matte export tested. No SAM propagation, occlusion or confidence evidence."
+    },
+    "G11": {
+      "title": "Exactly three typed routes and unsupported notes",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Explicit primitive selection; dialogue, entity-wide and compound requests, absent masks and absent controls refused before queueing. Text is not an executable grade."
+    },
+    "G12": {
+      "title": "Canonical zero-collateral invariant",
+      "state": "blocked",
+      "artifacts": [
+        "tests/test_media.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-032/external-protocol.md",
+        "evidence/FO-002/qualification.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Zero synthetic outside-support mismatches only. No real local final to compare."
+    },
+    "G13": {
+      "title": "Feathered masks and chained-parent correctness",
+      "state": "blocked",
+      "artifacts": [
+        "tests/test_media.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-032/external-protocol.md",
+        "evidence/FO-002/qualification.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Chained synthetic masks after a grade passed; no actual masked model output or qualified resize path."
+    },
+    "G14": {
+      "title": "Deterministic transform identity and reproducibility",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_media.py",
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-028/selected.json"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "No-op/trim reuse source frame keys, inverse cube gives exact 16-bit complement. Forced worker exit and retry produced identical canonical manifests. Delivery is not sample-exact."
+    },
+    "G15": {
+      "title": "Window coverage, handles and short shots",
+      "state": "blocked",
+      "artifacts": [
+        "tests/test_clock.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-002/qualification.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "One-frame, five-second and long draft windows cover each core once. Native padding and crop not tested with an actual adapter."
+    },
+    "G16": {
+      "title": "Temporal seams and structural failures",
+      "state": "blocked",
+      "artifacts": [
+        "evidence/FO-032/external-protocol.md",
+        "evidence/FO-002/qualification.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "No real continuous multi-window generation for visual seam review."
+    },
+    "G17": {
+      "title": "Look Bible revision and structural-control binding",
+      "state": "blocked",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-032/browser.log",
+        "evidence/FO-002/qualification.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Changing a Look Bible changed input binding. Depth and edge listed as required, not produced or consumed by a model."
+    },
+    "G18": {
+      "title": "Proxy approval gates final spend per shot",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-028/selected.json"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Five previews, two authorized for finals. Rejected, locked, unreviewed and changed bindings denied. Exact final review required before export."
+    },
+    "G19": {
+      "title": "Final divergence and delivery approval",
+      "state": "blocked",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/browser.log",
+        "evidence/FO-028/selected.json",
+        "evidence/FO-032/external-protocol.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Approved pixel reuse and distinct final QC verified. No regeneration or provider refinement profile."
+    },
+    "G20": {
+      "title": "Atomic budget and quote enforcement",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Expired quote and changed tariff denied; two concurrent 70 micro-unit claims on 100 allowed one. Transaction rollback and duplicate settlement verified. No real billing."
+    },
+    "G21": {
+      "title": "Unknown submission and duplicate-charge protection",
+      "state": "blocked",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-002/qualification.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Expired submission intent retained 70 unresolved, duplicate reconciliation settled 55 once and conflicting receipt was refused. Provider-specific receipt lookup and polling unavailable."
+    },
+    "G22": {
+      "title": "Cancellation and fenced completion",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Expired lease lost publication rights. Queued and running cancellation, pending state, retained late valid final without selection, unresolved funds and settlement checked."
+    },
+    "G23": {
+      "title": "Crash recovery and durable version history",
+      "state": "blocked",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-032/restore.log"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Subprocess exited after publishing bytes. Reclaim reproduced the canonical manifest and promoted once. Restore verified. Remote post-receipt restart still needs a qualified worker."
+    },
+    "G24": {
+      "title": "Source immutability and complete provenance",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-028/selected.json"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Original SHA-256 unchanged. Missing plan, authorization, accepted preview and substituted final hash all refused. Package includes explicit lineage and spend bindings for the local profile."
+    },
+    "G25": {
+      "title": "Escape-hatch package selection and integrity",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-004/spike.json",
+        "evidence/FO-028/selected.json"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Two finals and three explicit originals only; alternatives separate. SDK and ZIP checks, portable paths, exported matte, 60 frames / 96096 samples. Separate moved 54-frame fixture. Not a Resolve result."
+    },
+    "G26": {
+      "title": "Single-user annotate/proxy/approve workflow",
+      "state": "blocked",
+      "artifacts": [
+        "evidence/FO-032/browser.log",
+        "evidence/FO-032/annotations.log",
+        "tests/annotations.py",
+        "evidence/FO-028/selected.json"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Browser grade, manual regions, Look Bible, wipe, reload and delivery ran. Both requested generation workflows require real workers."
+    },
+    "G27": {
+      "title": "Five five-second proxies under three minutes",
+      "state": "blocked",
+      "artifacts": [
+        "baton/qualification.py",
+        "evidence/FO-032/external-protocol.md",
+        "evidence/FO-002/qualification.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "No qualified deployment or preauthorized resource envelope. Zero real batches; arithmetic tests do not count."
+    },
+    "G28": {
+      "title": "Blind mixed-source style cohesion",
+      "state": "blocked",
+      "artifacts": [
+        "baton/qualification.py",
+        "evidence/FO-032/external-protocol.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "No rights-cleared mixed sequences, generated candidates or five independent reviewers. No ratings collected."
+    },
+    "G29": {
+      "title": "Real Resolve escape-hatch import",
+      "state": "blocked",
+      "artifacts": [
+        "evidence/FO-004/spike.json",
+        "evidence/FO-032/external-protocol.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "SDK-only relocated marker fixture. No target Resolve edition, build, OS or operator observation."
+    },
+    "G30": {
+      "title": "Private processing and bounded media execution",
+      "state": "pass",
+      "artifacts": [
+        "tests/test_media.py",
+        "tests/test_workflow.py",
+        "evidence/FO-032/pytest.log",
+        "evidence/FO-028/selected.json",
+        "evidence/FO-032/restore.log"
+      ],
+      "executed_at": "2026-12-14",
+      "environment": "local-pilot",
+      "reviewer": null,
+      "observation": "Loopback profile only. Owner, origin and project isolation; refused external permission, excess bytes, corrupt input, raster and disk limits. One-second throttled decoder cutoff exercised. No owner key in exported provenance or failure logs. No remote path enabled."
+    },
+    "G31": {
+      "title": "Provider controls, licensing and actual smoke test",
+      "state": "blocked",
+      "artifacts": [
+        "evidence/FO-002/qualification.md",
+        "evidence/FO-032/external-protocol.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Metadata inventory only. License closure, downloaded checkpoints, actual control consumption and real worker smoke tests missing."
+    },
+    "G32": {
+      "title": "Fresh deployment and evidence-based release status",
+      "state": "blocked",
+      "artifacts": [
+        "evidence/FO-032/fresh.log",
+        "evidence/FO-032/browser.log",
+        "evidence/FO-032/restore.log",
+        "README.md",
+        "IMPLEMENTATION_STATUS.md",
+        "evidence/FO-032/external-protocol.md"
+      ],
+      "executed_at": null,
+      "environment": null,
+      "reviewer": null,
+      "observation": "Fresh managed cluster and separate restore exercised locally. Independent operator review and required external gates outstanding."
+    }
+  }
+}

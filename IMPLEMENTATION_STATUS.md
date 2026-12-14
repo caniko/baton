@@ -1,0 +1,37 @@
+# Baton · pilot_incomplete · 2026-12-14
+
+**V1 has not passed.** The deterministic workflow runs locally. No model returned pixels, no reviewer panel scored clips and no Resolve installation imported a timeline. All four outcome benchmarks remain blocked. No external generation, account creation, provider upload, release or charge.
+
+Worktree `feature/finishing-workspace`. Baseline `0acc37453d01a5715731ce8f8903a6e457356c522e547ec01082739540cf6f61` contained only a README. The supplied untracked `finishing-orchestrator-v1/` remains unchanged. First implementation `b1cc236d1a395205704a60a7f0ebb5a01a0fe86738417df8a5c3ab088618ffc6`. Tested source `3bd14cb210c862994efbd9c5d4a61ce359a169a96e8419317f5ecb057f7e6951` adds lineage checks and real viewport, cut and resource tests. [Runbook](README.md) · [Decision](docs/adr/001-contracts.md) · [Ticket dependencies and evidence](evidence/backlog.json) · [All 32 gates](evidence/gates.json).
+
+## What works
+
+- FO-001, 006–009, 011–014, 016–017, 020, 026: local startup, PostgreSQL revisions and durable worker, immutable source/object store, exact SDR conform, source-attached PCM, manual strip and cut corrections, ranged notes, Look Bible, grade/LUT plans and individual preview/final review. Reviewed or unchanged media can leave as an editable one-video/one-audio-track OTIO folder plus delivery encodes.
+- FO-005, 010, 015, 018–019, 021, 027–029, 032 are partial. Strict commands generate the web DTOs. Read models and project snapshots are application-specific, not a complete exchange-schema implementation. The user chooses an operation; free text is a note, not a general language planner. Window maps describe proposals only. The only runnable plan is a deterministic grade at zero external cost. It reuses canonical pixels at finalization and requires another review. The ledger supports intent, unresolved exposure and operator settlement, not live provider lookup. Manual mattes are inspectable, not propagated or applied. There is no automatic object eviction, hard disk reservation or whole-worker sandbox.
+- FO-002–004, 022–025, 030–031 are blocked. The [candidate matrix](evidence/FO-002/qualification.md) records upstream identifiers, not a licensed or tested runtime. No weights downloaded. SAM 2.1 Hiera small, Wan 2.1 VACE 1.3B and the proposed depth/edge chain remain disabled. No authorized CUDA worker, verified combined controls, provider account, rights-cleared evaluation set, independent panel or target Resolve edition/build/OS. The independent Neon review was aborted by the harness request limit before returning a verdict. It did not sign off.
+
+## Local checks
+
+Linux x86-64, AMD Navi 31 (25,753,026,560 bytes reported VRAM; not a model qualification), CPU media processing. Python 3.13.14, PostgreSQL 19.0, Node 24.22.3, Vite 7.3.8, OTIO 0.18.1, GPL FFmpeg/ffprobe `n8.0.1-48-g0592be14ff-20260116`. Exact dependencies in `uv.lock` and `web/package-lock.json`. Synthetic inputs only. [Fixture and generator hashes](evidence/FO-032/fixtures.sha256). UI decisions labeled `owner` in these records came from Playwright, not a human quality panel.
+
+1. `./run setup`: frozen Python environment, FFmpeg hashes, generated OpenAPI and TypeScript, `tsc --noEmit` and Vite build passed. All 31 required method/path pairs present, plus four local routes. Route presence does not imply a functioning tracking worker. `.venv/bin/ruff check --select F,E9,I baton tests migrations`, `.venv/bin/ruff format --check baton tests migrations`, `shellcheck run`, `uv lock --check` and `git diff --check` passed.
+2. `./run check` in a new private data home with just the pinned tools copied in: [32 passed](evidence/FO-032/fresh.log). With the test database running, `.venv/bin/pytest -q -s --tb=short tests/test_clock.py tests/test_media.py tests/test_workflow.py tests/test_qualification.py`: [32 passed](evidence/FO-032/pytest.log). Coverage includes expiry, duplicate receipts, concurrent reservations, a worker exiting between byte publication and promotion, stale fencing, late cancellation, missing lineage, decoder cutoff and malformed media. The arithmetic tests are not model benchmarks.
+3. Start `./run` in a disposable home. In another shell using the same home: `.venv/bin/python tests/browser.py` and `.venv/bin/python tests/annotations.py`. [Chromium 158 and Firefox 162](evidence/FO-032/browser.log) ran playback, file upload, pinning, manual support review, reload, wipe, both approvals and ZIP. Widths 390, 1280 and 1440. Firefox needed the host GTK library path via `FIREFOX_LIBS`. [Chromium lasso and cut checks](evidence/FO-032/annotations.log) matched the effective mask at both DPR/zoom pairs and retired a note after cut correction. [1×](evidence/FO-014/lasso-1-1.png) · [2×](evidence/FO-014/lasso-2-2.png) · [Cut selection](evidence/FO-014/cuts-1-1.png).
+4. Five-shot test: accepted two previews, rejected one, left two undecided, authorized only the accepted pair, then approved both finals and chose three unchanged originals. The 30000/1001 package had 60 frames and 96096 samples. [Separate browser export](evidence/FO-028/selected.json): 48 frames, 96000 samples, all checksums verified. `./run backup "$BACKUP"` followed by `BATON_HOME="$FRESH" ./run restore "$BACKUP"`: [476 object hashes, 13 heads, seven readable ZIPs, final selection and budget verified](evidence/FO-032/restore.log). The test services were stopped.
+5. `.venv/bin/python -m baton.spike "$BATON_HOME/resolve-final"`: [three-shot ProRes/PCM fixture](evidence/FO-004/spike.json), 54 frames, 86486 samples. SDK readback after relocation and `sha256sum -c checksums.sha256` passed. The fixture was produced on the first implementation; the later change did not touch the spike or codec. No Resolve observation.
+6. `.venv/bin/python finishing-orchestrator-v1/tools/validate_package.py` and `.venv/bin/python finishing-orchestrator-v1/verification/reference_checks.py` passed (15 positive, three negative examples; 18 reference tests). These validate the original handoff, not this application.
+
+## Release decision and next step
+
+16 local cases passed; 16 remain blocked. No failed benchmark was replaced by a synthetic success.
+
+| Promise | Result and missing evidence |
+|---|---|
+| Zero collateral damage | G12–13 blocked. Zero synthetic outside-support mismatches, no generated final or chained model result. |
+| Five five-second shots under three minutes | G27 blocked. Zero fresh real batches. No p95, cold start, model memory or cost claim. |
+| Mixed-source cohesion | G28 blocked. No rights-cleared triplets, generated comparisons or independent scores. |
+| Clean escape hatch | G25 passed locally. G29 blocked pending actual Resolve import and moved-folder relink. |
+
+G03, G10, G15–17, G19, G21, G23, G26, G31 and G32 also need real adapter, recovery, workflow or deployment evidence. See [the external protocol](evidence/FO-032/external-protocol.md) for fixtures, measurements, scoring and acceptance limits.
+
+Resume at FO-002: identify an approved isolated worker, GPU and disk limits, and a reviewed, hash-verified checkpoint/runtime set. Run the five-second synthetic feasibility tests with no egress or paid calls before enabling either generative path. Independently, name the Resolve target and import the marker folder and a mixed-source application package. Keep all receipts, including failures. Do not retry unknown submissions or treat this pilot as a release.

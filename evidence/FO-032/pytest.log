@@ -1,0 +1,23 @@
+24 4320 frames allowed; 4321 rejected
+.25 4500 frames allowed; 4501 rejected
+.30 5400 frames allowed; 5401 rejected
+.50 9000 frames allowed; 9001 rejected
+.60 10800 frames allowed; 10801 rejected
+.24000/1001 4315 frames allowed; 4316 rejected
+.30000/1001 5394 frames allowed; 5395 rejected
+.60000/1001 10789 frames allowed; 10790 rejected
+.30000/1001 501 cuts 802402 samples
+.60000/1001 501 cuts 401201 samples
+..G02/G03 [{'name': 'not-the-format.png', 'sha': '1bc8dd0199f59be4b9d3716976dff05abc6757274eaf3cf229d04699db29959c'}] {'ffmpeg': 'n8.0.1-48-g0592be14ff-20260116', 'opencv': '5.1.0', 'fit': 'contain-lanczos4-black', 'options': {'color': 'tags', 'png_rate': None, 'flatten': None, 'audio_stream': None}, 'color': 'rec709_sdr_rgb16', 'cadence': 'hold-presented', 'rate': '30000/1001', 'size': [160, 90], 'codec': 'h264', 'container': 'mov,mp4,m4a,3gp,3g2,mj2', 'source_size': [128, 72], 'sar': '2', 'rotation': 90, 'audio': None, 'time_base': '1/12288', 'tags': ['bt709', 'bt709', 'bt709'], 'color_range': 'tv', 'source_rate': '19/1'} e2a139a6cc6a1a7fe411cfb6d8c71a2147dd42f85662c400bdf1bdb925f62406 9fe15d5db5fc674a55075978e29bfc28ea60e3a4398e0602e7d090df4d48cff8
+......G04 mono AAC at 44100 → stereo PCM at 48000, offset 10885 canonical peak 12000 delivery.mp4 12000
+G04 mono AAC at 44100 → stereo PCM at 48000, offset 10885 canonical peak 12000 delivery.mov 12000
+..G12/G13 synthetic only 81de0a156954ca115fd70bb55726a63ac94adf8d5079eabd3f62bdf45440f5c1 [{'samples': 951, 'mismatches': 0, 'max_difference': 0}, {'samples': 612, 'mismatches': 0, 'max_difference': 0}, {'samples': 1581, 'mismatches': 0, 'max_difference': 0}, {'samples': 0, 'mismatches': 0, 'max_difference': 0}]
+..G07 suggestions [1, 2, 4, 12, 13] confirmed only frame 4
+..G30 one-second decoder wall deadline stopped throttled input
+.G24 refused missing plan, authorization, preview and substituted final hash
+G24/G25 source 6d11b21df41cc1c820dba8b785db6a3c08feb45ed7dd93bba9f14dbb98eb8cce bundle 225a3d025f11c30d938e238a405da54a5873ad5cdb8bab98876d60433268fe69 frames 60 samples 96096
+...G30 rejected cross-project and oversized uploads; malformed input: {'code': 'unsupported_media', 'message': 'Cannot read this MP4 or MOV'}
+.G07/G10 two shots at 3; missing and stale support refused, accepted support e78f956a2fe8425153f91e473e7e7771ba4602142b5c70d9499aebfdb685a8f4
+.G14/G22/G23 crash before promotion, identical canonical retry 82c6292e5f0e36bc8174c817f7bb6d811f0a3894c875478c0f42dbaf3aa8ed73 late final retained but not selected
+...
+32 passed in 9.63s

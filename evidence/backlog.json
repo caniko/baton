@@ -1,0 +1,433 @@
+{
+  "FO-001": {
+    "title": "Inspect repository and establish implementation authority",
+    "dependencies": [],
+    "status": "done",
+    "evidence": [
+      "IMPLEMENTATION_STATUS.md",
+      "docs/adr/001-contracts.md"
+    ]
+  },
+  "FO-002": {
+    "title": "Verify model, tracking, licensing and resource capabilities",
+    "dependencies": [
+      "FO-001"
+    ],
+    "status": "blocked",
+    "evidence": [
+      "evidence/FO-002/qualification.md"
+    ]
+  },
+  "FO-003": {
+    "title": "Run real localized and global generation feasibility tests",
+    "dependencies": [
+      "FO-002"
+    ],
+    "status": "blocked",
+    "evidence": [
+      "evidence/FO-002/qualification.md",
+      "evidence/FO-032/external-protocol.md"
+    ]
+  },
+  "FO-004": {
+    "title": "Test OTIO import in the actual Resolve target",
+    "dependencies": [
+      "FO-001"
+    ],
+    "status": "blocked",
+    "evidence": [
+      "evidence/FO-004/spike.json",
+      "evidence/FO-032/external-protocol.md"
+    ]
+  },
+  "FO-005": {
+    "title": "Implement canonical typed domain contracts and fixtures",
+    "dependencies": [
+      "FO-001",
+      "FO-002"
+    ],
+    "status": "partial",
+    "evidence": [
+      "docs/adr/001-contracts.md",
+      "IMPLEMENTATION_STATUS.md",
+      "evidence/FO-032/pytest.log",
+      "tests/test_workflow.py"
+    ]
+  },
+  "FO-006": {
+    "title": "Build database, API and immutable local BlobStore",
+    "dependencies": [
+      "FO-005"
+    ],
+    "status": "done",
+    "evidence": [
+      "evidence/FO-032/pytest.log",
+      "tests/test_workflow.py"
+    ]
+  },
+  "FO-007": {
+    "title": "Provide a reproducible local development runtime",
+    "dependencies": [
+      "FO-001",
+      "FO-005"
+    ],
+    "status": "done",
+    "evidence": [
+      "README.md",
+      "evidence/FO-032/fresh.log",
+      "evidence/FO-032/browser.log"
+    ]
+  },
+  "FO-008": {
+    "title": "Ingest supported video and PNG sequences",
+    "dependencies": [
+      "FO-006",
+      "FO-007"
+    ],
+    "status": "done",
+    "evidence": [
+      "evidence/FO-032/pytest.log",
+      "tests/test_media.py"
+    ]
+  },
+  "FO-009": {
+    "title": "Implement canonical frame mapping and linked audio timing",
+    "dependencies": [
+      "FO-008"
+    ],
+    "status": "done",
+    "evidence": [
+      "tests/test_clock.py",
+      "tests/test_media.py",
+      "evidence/FO-032/pytest.log"
+    ]
+  },
+  "FO-010": {
+    "title": "Separate scene-cut suggestions from model processing windows",
+    "dependencies": [
+      "FO-002",
+      "FO-009"
+    ],
+    "status": "partial",
+    "evidence": [
+      "tests/test_clock.py",
+      "evidence/FO-032/pytest.log",
+      "tests/annotations.py",
+      "evidence/FO-032/annotations.log"
+    ]
+  },
+  "FO-011": {
+    "title": "Build early deterministic OTIO/media export",
+    "dependencies": [
+      "FO-004",
+      "FO-009"
+    ],
+    "status": "done",
+    "evidence": [
+      "evidence/FO-004/spike.json",
+      "evidence/FO-032/pytest.log",
+      "evidence/FO-028/selected.json"
+    ]
+  },
+  "FO-012": {
+    "title": "Build workspace player and single-track shot strip",
+    "dependencies": [
+      "FO-006",
+      "FO-009",
+      "FO-010"
+    ],
+    "status": "done",
+    "evidence": [
+      "evidence/FO-032/browser.log",
+      "evidence/FO-032/annotations.log",
+      "tests/test_workflow.py"
+    ]
+  },
+  "FO-013": {
+    "title": "Implement versioned Look Bible references",
+    "dependencies": [
+      "FO-006",
+      "FO-012"
+    ],
+    "status": "done",
+    "evidence": [
+      "evidence/FO-032/browser.log",
+      "tests/test_workflow.py",
+      "evidence/FO-032/pytest.log"
+    ]
+  },
+  "FO-014": {
+    "title": "Implement ranged spatial annotations and correction anchors",
+    "dependencies": [
+      "FO-012",
+      "FO-013"
+    ],
+    "status": "done",
+    "evidence": [
+      "tests/annotations.py",
+      "evidence/FO-032/annotations.log",
+      "evidence/FO-014/cuts-1-1.png",
+      "evidence/FO-014/lasso-1-1.png",
+      "evidence/FO-014/lasso-2-2.png"
+    ]
+  },
+  "FO-015": {
+    "title": "Implement strict note router and immutable preflight",
+    "dependencies": [
+      "FO-002",
+      "FO-005",
+      "FO-014"
+    ],
+    "status": "partial",
+    "evidence": [
+      "tests/test_workflow.py",
+      "evidence/FO-032/pytest.log",
+      "evidence/FO-032/browser.log"
+    ]
+  },
+  "FO-016": {
+    "title": "Bind plan authorization and approvals to immutable hashes",
+    "dependencies": [
+      "FO-006",
+      "FO-015"
+    ],
+    "status": "done",
+    "evidence": [
+      "tests/test_workflow.py",
+      "evidence/FO-032/pytest.log",
+      "evidence/FO-028/selected.json"
+    ]
+  },
+  "FO-017": {
+    "title": "Implement durable queue, outbox, leases and artifact publication",
+    "dependencies": [
+      "FO-006",
+      "FO-007"
+    ],
+    "status": "done",
+    "evidence": [
+      "tests/test_workflow.py",
+      "evidence/FO-032/pytest.log",
+      "evidence/FO-032/restore.log"
+    ]
+  },
+  "FO-018": {
+    "title": "Implement estimates, budget reservations and cost settlement",
+    "dependencies": [
+      "FO-015",
+      "FO-016",
+      "FO-017"
+    ],
+    "status": "partial",
+    "evidence": [
+      "tests/test_workflow.py",
+      "evidence/FO-032/pytest.log",
+      "evidence/FO-028/selected.json"
+    ]
+  },
+  "FO-019": {
+    "title": "Implement provider submission reconciliation and cancellation",
+    "dependencies": [
+      "FO-002",
+      "FO-017",
+      "FO-018"
+    ],
+    "status": "partial",
+    "evidence": [
+      "tests/test_workflow.py",
+      "evidence/FO-032/pytest.log"
+    ]
+  },
+  "FO-020": {
+    "title": "Implement deterministic execution profiles",
+    "dependencies": [
+      "FO-008",
+      "FO-009",
+      "FO-017"
+    ],
+    "status": "done",
+    "evidence": [
+      "tests/test_media.py",
+      "evidence/FO-032/pytest.log",
+      "evidence/FO-032/browser.log",
+      "evidence/FO-028/selected.json"
+    ]
+  },
+  "FO-021": {
+    "title": "Implement exact effective-mask compositor",
+    "dependencies": [
+      "FO-014",
+      "FO-020"
+    ],
+    "status": "partial",
+    "evidence": [
+      "tests/test_media.py",
+      "evidence/FO-032/pytest.log"
+    ]
+  },
+  "FO-022": {
+    "title": "Integrate SAM2 tracking and temporal-mask review",
+    "dependencies": [
+      "FO-002",
+      "FO-014",
+      "FO-021"
+    ],
+    "status": "blocked",
+    "evidence": [
+      "evidence/FO-002/qualification.md",
+      "evidence/FO-032/external-protocol.md",
+      "evidence/FO-032/annotations.log"
+    ]
+  },
+  "FO-023": {
+    "title": "Integrate real localized-edit worker",
+    "dependencies": [
+      "FO-003",
+      "FO-019",
+      "FO-021",
+      "FO-022"
+    ],
+    "status": "blocked",
+    "evidence": [
+      "evidence/FO-002/qualification.md",
+      "evidence/FO-032/external-protocol.md"
+    ]
+  },
+  "FO-024": {
+    "title": "Integrate real conditioned global-restyle worker",
+    "dependencies": [
+      "FO-003",
+      "FO-010",
+      "FO-013",
+      "FO-019",
+      "FO-020"
+    ],
+    "status": "blocked",
+    "evidence": [
+      "evidence/FO-002/qualification.md",
+      "evidence/FO-032/external-protocol.md"
+    ]
+  },
+  "FO-025": {
+    "title": "Validate temporal windows, seams and continuous long shots",
+    "dependencies": [
+      "FO-010",
+      "FO-023",
+      "FO-024"
+    ],
+    "status": "blocked",
+    "evidence": [
+      "tests/test_clock.py",
+      "evidence/FO-032/external-protocol.md",
+      "evidence/FO-032/pytest.log"
+    ]
+  },
+  "FO-026": {
+    "title": "Build scrubbable proxy comparison and per-shot decisions",
+    "dependencies": [
+      "FO-012",
+      "FO-016",
+      "FO-017",
+      "FO-020"
+    ],
+    "status": "done",
+    "evidence": [
+      "evidence/FO-032/browser.log",
+      "evidence/FO-028/selected.json",
+      "tests/test_workflow.py"
+    ]
+  },
+  "FO-027": {
+    "title": "Implement selective final generation and actual final approval",
+    "dependencies": [
+      "FO-016",
+      "FO-018",
+      "FO-019",
+      "FO-023",
+      "FO-024",
+      "FO-026"
+    ],
+    "status": "partial",
+    "evidence": [
+      "evidence/FO-032/pytest.log",
+      "tests/test_workflow.py",
+      "evidence/FO-028/selected.json",
+      "evidence/FO-032/external-protocol.md"
+    ]
+  },
+  "FO-028": {
+    "title": "Complete delivery codecs and portable version/matte bundle",
+    "dependencies": [
+      "FO-011",
+      "FO-027"
+    ],
+    "status": "partial",
+    "evidence": [
+      "evidence/FO-032/pytest.log",
+      "tests/test_workflow.py",
+      "evidence/FO-028/selected.json",
+      "evidence/FO-004/spike.json"
+    ]
+  },
+  "FO-029": {
+    "title": "Finish local operational boundaries and recovery runbook",
+    "dependencies": [
+      "FO-006",
+      "FO-008",
+      "FO-017",
+      "FO-019"
+    ],
+    "status": "partial",
+    "evidence": [
+      "README.md",
+      "evidence/FO-032/fresh.log",
+      "evidence/FO-032/restore.log",
+      "evidence/FO-032/pytest.log"
+    ]
+  },
+  "FO-030": {
+    "title": "Measure collateral integrity and five-shot proxy turnaround",
+    "dependencies": [
+      "FO-021",
+      "FO-025",
+      "FO-026",
+      "FO-027"
+    ],
+    "status": "blocked",
+    "evidence": [
+      "tests/test_media.py",
+      "evidence/FO-032/pytest.log",
+      "evidence/FO-032/external-protocol.md",
+      "baton/qualification.py"
+    ]
+  },
+  "FO-031": {
+    "title": "Run blind style review and final Resolve round trip",
+    "dependencies": [
+      "FO-004",
+      "FO-024",
+      "FO-025",
+      "FO-028"
+    ],
+    "status": "blocked",
+    "evidence": [
+      "evidence/FO-004/spike.json",
+      "evidence/FO-032/external-protocol.md",
+      "baton/qualification.py"
+    ]
+  },
+  "FO-032": {
+    "title": "Close end-to-end evidence and publish an honest release status",
+    "dependencies": [
+      "FO-028",
+      "FO-029",
+      "FO-030",
+      "FO-031"
+    ],
+    "status": "partial",
+    "evidence": [
+      "evidence/gates.json",
+      "IMPLEMENTATION_STATUS.md"
+    ]
+  }
+}

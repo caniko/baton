@@ -1,0 +1,171 @@
+{
+  "archive_sha256": "eefbfd30dc6eaa8392bc6d25a181c7191beb327273f2821180ec69a665925843",
+  "manifest": {
+    "schema_version": "1.0",
+    "project": "bc7df3f2460637f4ca06a8c13eded066",
+    "revision": 17,
+    "rate": "24",
+    "size": [
+      854,
+      480
+    ],
+    "frames": 48,
+    "cuts": [
+      {
+        "shot": "3f2cf118ed3006df2e6e772062633903",
+        "version": "7c233ed7c7701f8c73caed3e18064ccd",
+        "approval": "df765d235fec205bfd7adb8c2d08596204682db0868a9d73e1ece4175b6de27b",
+        "id": "3f2cf118ed3006df2e6e772062633903",
+        "source": "c8408c9f2aa5592eba5a5e38d744ce49",
+        "source_range": [
+          0,
+          48
+        ],
+        "frames": 48,
+        "timeline_start": 0,
+        "path": "shots/3f2cf118ed3006df2e6e772062633903/7c233ed7c7701f8c73caed3e18064ccd/picture.mov",
+        "canonical": "acc83ffd8212102613f8d4ca13d00a71dac397a572614356fc0cb77b83b88f16",
+        "artifact": "f2eef2c69008897fbb59e5a61a14f2c8b202101991d582980158c37436e547cd",
+        "baked": "1d4dc6db3ff1a9c1e8f632b2b2fe42f2ab1d2c7b9acc66d7f252088de512c51a"
+      }
+    ],
+    "samples": 96000,
+    "audio": [
+      {
+        "shot": "3f2cf118ed3006df2e6e772062633903",
+        "source_start": 0,
+        "timeline": [
+          0,
+          96000
+        ],
+        "adjust": 0
+      }
+    ],
+    "ffmpeg": "n8.0.1-48-g0592be14ff-20260116",
+    "resolve": "not_run",
+    "color": "Rec.709 SDR, limited range",
+    "audio_profile": "48 kHz stereo; continuous PCM16 WAV linked in OTIO",
+    "delivery": {
+      "mov": "ProRes 422 HQ 10-bit + PCM24",
+      "mp4": "H.264 4:2:0 CRF 18 + AAC"
+    },
+    "native_generation": null,
+    "upscaled_generation": false,
+    "mattes": [],
+    "limitations": [
+      "Deterministic only. Reviewed anchor mattes are not applied to the picture.",
+      "Delivery codecs do not preserve canonical samples exactly."
+    ]
+  },
+  "files": [
+    "bf80b3ee1f4f56177ed742adfba4ec769e67c7cff1b654bca7a37b73b9287062  README_IMPORT.md",
+    "e3a90286b3b5420103c5d188beff5aeb90737b9ee66c505ee43582c8af92a32b  audio/sequence.wav",
+    "75c34f558dc34ef1f61bb1dc93ff020192bc2ce65ccaeac81341bc6e1ae58b79  delivery/sequence.mp4",
+    "c4ab343e0eecf9028e311737de015be3a2362a4b0e3a7837bf6c8c63bdf21100  delivery/sequence_prores.mov",
+    "3d33ef5157a76162af8692f9732e2db12c251749478295bbcd89ae002ca6f476  manifest.json",
+    "1d7b2ff5db5c751beb9c4e9fc76c4dd0b11ec2e5b27085195e36b900679e7aae  provenance/4d04f4197c39a0bb018dcb55a8659d3d.png",
+    "acc83ffd8212102613f8d4ca13d00a71dac397a572614356fc0cb77b83b88f16  provenance/7c233ed7c7701f8c73caed3e18064ccd.canonical.json",
+    "acc83ffd8212102613f8d4ca13d00a71dac397a572614356fc0cb77b83b88f16  provenance/9b021dc5d66ff2e908929be06089708c.canonical.json",
+    "4b52ac66964b9cec6fe662f6bce731971ddbe0b9151ff4a72151b6ef2e067bd7  provenance/c8408c9f2aa5592eba5a5e38d744ce49.canonical.json",
+    "efefc6db977869afe6d292699faf11e0cb9b6bd66b8b0d03e568a1cfe1708be6  provenance/c8408c9f2aa5592eba5a5e38d744ce49.timestamps.json",
+    "2a2af0f7f65c77b06f642f58ac9ed10a7961a68f076fa9026789a65b2d3f8037  provenance.json",
+    "e3a90286b3b5420103c5d188beff5aeb90737b9ee66c505ee43582c8af92a32b  shots/3f2cf118ed3006df2e6e772062633903/7c233ed7c7701f8c73caed3e18064ccd/audio.wav",
+    "f2eef2c69008897fbb59e5a61a14f2c8b202101991d582980158c37436e547cd  shots/3f2cf118ed3006df2e6e772062633903/7c233ed7c7701f8c73caed3e18064ccd/final.webm",
+    "1d4dc6db3ff1a9c1e8f632b2b2fe42f2ab1d2c7b9acc66d7f252088de512c51a  shots/3f2cf118ed3006df2e6e772062633903/7c233ed7c7701f8c73caed3e18064ccd/picture.mov",
+    "79200ffdb3aa9683e83b44bcc6726343053fef7628b5e3e3fde8c9a77418fe53  shots/3f2cf118ed3006df2e6e772062633903/7c233ed7c7701f8c73caed3e18064ccd/version.json",
+    "e3a90286b3b5420103c5d188beff5aeb90737b9ee66c505ee43582c8af92a32b  shots/3f2cf118ed3006df2e6e772062633903/9b021dc5d66ff2e908929be06089708c/audio.wav",
+    "1d4dc6db3ff1a9c1e8f632b2b2fe42f2ab1d2c7b9acc66d7f252088de512c51a  shots/3f2cf118ed3006df2e6e772062633903/9b021dc5d66ff2e908929be06089708c/picture.mov",
+    "85b72fc74b469d4d7ffdf7aeac17bcb50f24c22397757132cdd59fdfcc26771d  shots/3f2cf118ed3006df2e6e772062633903/9b021dc5d66ff2e908929be06089708c/preview.webm",
+    "b96cee6a7203e3b10ffb30a7fb79313981f2af0e6e2263d2493c857cda3490bb  shots/3f2cf118ed3006df2e6e772062633903/9b021dc5d66ff2e908929be06089708c/version.json",
+    "5c0d02c0aecbacfc4970c72afa64736d48de812f27a16dfe33849f5e63364fbd  timeline.otio"
+  ],
+  "reviews": [
+    {
+      "accept": true,
+      "artifact": "85b72fc74b469d4d7ffdf7aeac17bcb50f24c22397757132cdd59fdfcc26771d",
+      "binding": "dd0bb5f526f29baae6b29bcc91c3576b4a7ef19c48c9525bdc9dc10f51c4717f",
+      "created": "2026-12-14T10:28:47.989336+00:00",
+      "id": "c5e40109844afb0092140d48a0757ab6",
+      "parent": null,
+      "plan_sha": "58bafd961232bb9ba058cd35f508faee6e2223f99ada7a0dfe11b582f758c236",
+      "policy": "4a1ee2f3b8c8fb777afb643184097ea8606eae815e4113f23d2cf151b7426a2b",
+      "reason": "",
+      "reviewer": "owner",
+      "sha": "32bf85434b339d4c7ac940618d6bdd813006aed493a69021d09cbc72db4302fe",
+      "shot": "3f2cf118ed3006df2e6e772062633903",
+      "stage": "preview",
+      "version": "9b021dc5d66ff2e908929be06089708c"
+    },
+    {
+      "accept": true,
+      "artifact": "f2eef2c69008897fbb59e5a61a14f2c8b202101991d582980158c37436e547cd",
+      "binding": "dd0bb5f526f29baae6b29bcc91c3576b4a7ef19c48c9525bdc9dc10f51c4717f",
+      "created": "2026-12-14T10:28:51.019745+00:00",
+      "id": "54f40a1ee73ffe2bb01bf1ce178761b2",
+      "parent": null,
+      "plan_sha": "ce315e984c826972e92cf6cd28e5dd9873cb87bc4179921a0875e0c002d99421",
+      "policy": "4a1ee2f3b8c8fb777afb643184097ea8606eae815e4113f23d2cf151b7426a2b",
+      "reason": "",
+      "reviewer": "owner",
+      "sha": "df765d235fec205bfd7adb8c2d08596204682db0868a9d73e1ece4175b6de27b",
+      "shot": "3f2cf118ed3006df2e6e772062633903",
+      "stage": "final",
+      "version": "7c233ed7c7701f8c73caed3e18064ccd"
+    }
+  ],
+  "cost": {
+    "cap": 0,
+    "frozen": false,
+    "spent": 0,
+    "reserved": 0,
+    "unresolved": 0,
+    "currency": "USD",
+    "available": 0
+  },
+  "inputs": [
+    [
+      {
+        "name": "Synthetic \u00b7 motion chart",
+        "sha": "6d11b21df41cc1c820dba8b785db6a3c08feb45ed7dd93bba9f14dbb98eb8cce"
+      }
+    ]
+  ],
+  "jobs": [
+    {
+      "kind": "ingest",
+      "state": "succeeded",
+      "fence": 1,
+      "fingerprint": "83537781c89e7f7a699fe2061bba4c73525773d26b7f43275b9a4ab7612efdfd"
+    },
+    {
+      "kind": "ingest",
+      "state": "succeeded",
+      "fence": 1,
+      "fingerprint": "2ec38f4134c92bd850215f319519fb03added6e905df24379b46e32d74a42e01"
+    },
+    {
+      "kind": "inspect_mask",
+      "state": "succeeded",
+      "fence": 1,
+      "fingerprint": "ad2f609aa41db5732e78835070d656e0a85ebe3a7911fcf65ca8457c501a885c"
+    },
+    {
+      "kind": "preview",
+      "state": "succeeded",
+      "fence": 1,
+      "fingerprint": "ce390e6cf6cdf86d744e521755d3b52b75efa66c625cfb2993d7918a05fafaa9"
+    },
+    {
+      "kind": "final",
+      "state": "succeeded",
+      "fence": 1,
+      "fingerprint": "b2d6f160200e2515697cddd356d80340404bcce306c27d661f334565bd820dca"
+    },
+    {
+      "kind": "export",
+      "state": "succeeded",
+      "fence": 1,
+      "fingerprint": "c659a57c5b00e989c6c5e1ad2867a9b779ce7e5e0fcf73eae9b22bd6ea2b8277"
+    }
+  ]
+}
