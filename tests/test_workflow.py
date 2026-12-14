@@ -1,0 +1,510 @@
+import json
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+import cv2
+import numpy as np
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+
+from baton import db, domain, worker
+from baton.api import ORIGIN, app
+from baton.codec import probe
+from baton.interchange import validate
+from baton.pixels import png
+from baton.store import HOME, SCRATCH, Problem, checksum, uid, verified
+
+
+@pytest.fixture
+def isolated(monkeypatch):
+    schema = "test_" + uid()
+    old = db.engine
+    with old.begin() as c:
+        db.sql(c, "CREATE SCHEMA " + schema)
+    engine = create_engine(old.url, connect_args={"options": "-c search_path=" + schema})
+    monkeypatch.setattr(db, "engine", engine)
+    try:
+        command.upgrade(Config("alembic.ini"), "head")
+        yield schema
+    finally:
+        engine.dispose()
+        with old.begin() as c:
+            db.sql(c, "DROP SCHEMA " + schema + " CASCADE")
+
+
+class Workspace:
+    def __init__(self):
+        self.client = TestClient(
+            app,
+            base_url=ORIGIN + "/api/v1/",
+            headers={
+                "Authorization": "Bearer " + (HOME / "owner").read_text().strip(),
+                "X-Baton": "1",
+            },
+        )
+        self.p = self.send("projects", {"name": "Chart", "size": [160, 90], "rate": "30000/1001"})[
+            "resource_id"
+        ]
+        self.route = "projects/" + self.p
+
+    def send(self, path, data=None, status=None, rev=None, key=None):
+        headers = {"Idempotency-Key": key or uid()}
+        if path != "projects":
+            headers["If-Match"] = str(self.read()["revision"] if rev is None else rev)
+        response = self.client.post(
+            path, json=data, headers=headers, params={"project": getattr(self, "p", "")}
+        )
+        assert response.status_code in ([status] if status else [200, 202]), response.text
+        return response.json()
+
+    def read(self):
+        response = self.client.get(self.route)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def work(self, n=1):
+        for _ in range(n):
+            assert worker.run_one("test")
+        jobs = self.read()["jobs"][:n]
+        assert all(j["state"] == "succeeded" for j in jobs), jobs
+
+    def plan(self, shots, final=False):
+        path, body = ("final-plans", {"previews": shots}) if final else ("plans", {"shots": shots})
+        key = self.send(self.route + "/" + path, body)["resource_id"]
+        return self.read()["plans"][key]
+
+    def run(self, bundle, status=None):
+        p, q = bundle["plan"], bundle["quote"]
+        return self.send(
+            "plans/" + p["id"] + "/authorizations",
+            dict(plan_sha=p["sha"], quote_sha=q["sha"], spend_limit=0),
+            status,
+        )
+
+
+def bind(v):
+    return dict(version=v["id"], artifact=v["artifact"], plan_sha=v["plan_sha"])
+
+
+def test_G08_G11_G18_G23_G24_G25(isolated, tmp_path):
+    w = Workspace()
+    path = w.route
+    w.send(path + "/demo")
+    w.work()
+    s = w.read()
+    src = next(iter(s["sources"].values()))
+    verified(src["files"][0]["sha"])
+    first = s["shots"][0]["id"]
+    strip = path + "/timeline-revisions"
+    data = dict(action="confirm", target=first, cuts=[3, 6, 9, 12])
+    rev = s["revision"]
+    key = uid()
+    a = w.send(strip, data, rev=rev, key=key)
+    assert w.send(strip, data, rev=rev, key=key) == a
+    w.send(strip, {**data, "cuts": [4]}, 409, rev, key)
+    w.send(strip, data, 409, rev)
+    ids = [sh["id"] for sh in w.read()["shots"]]
+    assert len(ids) == 5
+    lock = f"shots/{ids[1]}/lock"
+    w.send(lock, {"locked": True})
+    for action in ("split", "trim", "remove", "original", "move"):
+        assert w.send(strip, dict(action=action, target=ids[1]), 409)["code"] == "locked_shot"
+    w.send(strip, dict(action="move", target=ids[0], index=2), 409)
+    w.send(lock, {"locked": False})
+    note = dict(
+        text="Warm grade",
+        primitive="deterministic",
+        start=0,
+        end=3,
+        anchor=1,
+        grade={"warmth": 0.4},
+    )
+    for primitive, text in [
+        ("localized_edit", "Remove sign"),
+        ("global_restyle", "Sunset"),
+        ("deterministic", "Change dialogue"),
+        ("deterministic", "Replace it everywhere"),
+        ("deterministic", "Remove sign and warm shot"),
+    ]:
+        w.send("shots/" + ids[0] + "/annotations", {**note, "primitive": primitive, "text": text})
+        p = w.plan(ids[:1])
+        assert p["plan"]["blocked"]
+        w.run(p, 409)
+    assert len(w.read()["jobs"]) == 1
+    w.send(strip, dict(action="move", target=ids[0], index=2))
+    assert w.read()["shots"][2]["note"] and w.read()["shots"][2]["id"] == ids[0]
+    w.send(strip, dict(action="move", target=ids[0], index=0))
+    w.send(path + "/annotations", dict(shots=ids, note=note))
+    old = w.plan(ids)
+    w.send(lock, {"locked": True})
+    assert w.plan(ids)["plan"]["excluded"] == ids[1:2]
+    w.run(old, 409)
+    w.send(lock, {"locked": False})
+    batch = w.plan(ids)
+    w.run(batch)
+    w.run(batch, 409)
+    w.work(5)
+    db.engine.dispose()
+    versions = list(w.read()["versions"].values())
+    versions.sort(key=lambda v: ids.index(v["shot"]))
+    previews = list(map(bind, versions))
+    w.send(path + "/final-plans", dict(previews=previews[:1]), 409)
+    bad = w.send(
+        path + "/reviews", dict(decisions=[dict(**previews[0], accept=True, stage="final")])
+    )
+    assert bad["conflicts"]
+    w.send(
+        path + "/reviews",
+        dict(
+            decisions=[dict(**v, accept=i < 2, stage="preview") for i, v in enumerate(previews[:3])]
+        ),
+    )
+    for v in previews[2:]:
+        w.send(path + "/final-plans", dict(previews=[v]), 409)
+    w.send(lock, {"locked": True})
+    w.send(path + "/final-plans", dict(previews=previews[:2]), 409)
+    w.send(lock, {"locked": False})
+    w.run(w.plan(previews[:2], True))
+    w.work(2)
+    finals = [v for v in w.read()["versions"].values() if v["stage"] == "final"]
+    assert len(finals) == 2 and all(
+        v["artifact"] != s_preview["artifact"] and v["validated"]
+        for v in finals
+        for s_preview in [w.read()["versions"][v["preview"]]]
+    )
+    for sid in ids[2:]:
+        w.send(strip, dict(action="original", target=sid))
+    w.send(path + "/exports", status=409)
+    w.send(
+        path + "/reviews",
+        dict(decisions=[dict(**bind(v), accept=True, stage="final") for v in finals]),
+    )
+    w.send(path + "/exports")
+    w.work()
+    s = w.read()
+    archive = verified(s["exports"][0]["artifact"])
+    with ZipFile(archive) as z:
+        z.extractall(tmp_path)
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    validate(tmp_path, manifest["cuts"], s["rate"])
+    assert [c["version"] for c in manifest["cuts"]] == [sh["selection"] for sh in s["shots"]]
+    assert (tmp_path / "shots" / ids[2] / versions[2]["id"] / "preview.webm").is_file()
+    for line in (tmp_path / "checksums.sha256").read_text().splitlines():
+        key, name = line.split("  ")
+        assert checksum(tmp_path / name) == key
+    assert probe(tmp_path / "delivery/sequence_prores.mov")["streams"][0]["profile"] == "HQ"
+    assert probe(tmp_path / "delivery/sequence.mp4")["streams"][1]["codec_name"] == "aac"
+    assert checksum(tmp_path / "provenance" / (src["id"] + ".timestamps.json")) == src["timestamps"]
+    assert (
+        probe(tmp_path / "shots" / ids[2] / versions[2]["id"] / "picture.mov")["streams"][0][
+            "nb_frames"
+        ]
+        == "3"
+    )
+    assert checksum(verified(src["files"][0]["sha"])) == src["files"][0]["sha"]
+    w.send("shots/" + ids[0] + "/annotations", {**note, "grade": {"exposure": 1}})
+    w.send(path + "/final-plans", dict(previews=previews[:1]), 409)
+    w.send(path + "/exports", status=409)
+    print(
+        "G24/G25 source",
+        src["files"][0]["sha"],
+        "bundle",
+        checksum(archive),
+        "frames",
+        manifest["frames"],
+        "samples",
+        manifest["samples"],
+    )
+
+
+def test_G20_G21_G22(isolated):
+    w = Workspace()
+    with db.engine.begin() as c:
+        db.sql(c, "UPDATE projects SET cap=100 WHERE id=:p", p=w.p)
+
+    def submit(_):
+        try:
+            with db.engine.begin() as c:
+                return db.enqueue(c, w.p, "fault", {}, 70)
+        except Problem as e:
+            return e.code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(submit, range(2)))
+        assert outcomes.count("budget_exceeded") == 1
+        claimed = list(filter(None, pool.map(db.claim, ["a", "b"])))
+    assert len(claimed) == 1
+    j = claimed[0]
+    db.submission_intent(j)
+
+    def expire():
+        with db.engine.begin() as c:
+            db.sql(c, "UPDATE jobs SET expires=now()-interval '1 minute'")
+
+    expire()
+    db.engine.dispose()
+    assert not db.claim("new") and not db.claim("retry")
+    w.send("jobs/" + j["id"] + "/cancel")
+    funds = w.read()["budget"]
+    assert funds["unresolved"] == 70 and funds["reserved"] == 0 and funds["available"] == 30
+    assert w.read()["jobs"][0]["state"] == "submission_unknown"
+    w.send("jobs/" + j["id"] + "/reconcile", dict(receipt_sha="f" * 64))
+    db.engine.dispose()
+    assert w.read()["jobs"][0]["state"] == "submitted" and not db.claim("no-resubmit")
+    assert w.read()["budget"]["unresolved"] == 70
+    w.send("jobs/" + j["id"] + "/reconcile", dict(receipt_sha="a" * 64, settled_micros=55), 409)
+    for _ in range(2):
+        w.send("jobs/" + j["id"] + "/reconcile", dict(receipt_sha="f" * 64, settled_micros=55))
+    assert w.read()["budget"]["spent"] == 55 and w.read()["budget"]["available"] == 45
+    assert not worker.promote(j, {"late": True})
+    with db.engine.begin() as c:
+        job = db.enqueue(c, w.p, "ingest", {})
+    old = db.claim("old")
+    expire()
+    current = db.claim("current")
+    assert current["fence"] > old["fence"] and not worker.promote(old, {"late": True})
+    w.send("jobs/" + job + "/cancel")
+    assert worker.promote(current, {"late": True}) and not w.read()["shots"]
+    assert w.read()["jobs"][0]["state"] == "canceled"
+    w.send(w.route + "/demo")
+    w.send("jobs/" + w.read()["jobs"][0]["id"] + "/cancel")
+    assert not db.claim("canceled")
+
+
+def test_G20_quote_and_rollback(isolated, monkeypatch):
+    w = Workspace()
+    w.send(w.route + "/demo")
+    w.work()
+    sh = w.read()["shots"][0]
+    w.send(
+        "shots/" + sh["id"] + "/annotations",
+        dict(text="Lift", start=0, end=1, anchor=0, primitive="deterministic"),
+    )
+    bundle = w.plan([sh["id"]])
+    monkeypatch.setattr(domain, "time", lambda: bundle["quote"]["expires"])
+    assert w.run(bundle, 409)["code"] == "quote_expired"
+    monkeypatch.setattr(domain, "TARIFF", "different")
+    assert w.run(bundle, 409)["code"] == "approval_stale"
+    with pytest.raises(Problem), db.engine.begin() as c:
+        db.enqueue(c, w.p, "local", {})
+        db.enqueue(c, w.p, "paid", {}, 1)
+    assert len(w.read()["jobs"]) == 1 and not w.read()["authorizations"]
+
+
+def test_G30(isolated):
+    w = Workspace()
+    assert TestClient(app, base_url=ORIGIN).get("/api/v1/projects").status_code == 403
+    assert w.client.get(w.route, headers={"origin": "https://example.org"}).status_code == 403
+    x = w.send(w.route + "/uploads", dict(name="foo.mov", bytes=1))["resource_id"]
+    other = Workspace()
+    url = f"uploads/{x}/content"
+    for p, status in [(other.p, 404), (w.p, 413)]:
+        r = w.client.put(
+            url, params={"project": p}, content=b"12", headers={"Idempotency-Key": uid()}
+        )
+        assert r.status_code == status
+    assert (
+        w.client.patch(
+            w.route,
+            headers={"If-Match": str(w.read()["revision"]), "Idempotency-Key": uid()},
+            json={"external_processing_enabled": True},
+        ).status_code
+        == 403
+    )
+    w.send(w.route + "/demo")
+    w.work()
+    (source,) = w.read()["sources"].values()
+    for route in [f"sources/{source['id']}/frames/0", f"artifacts/{source['artifact']}"]:
+        assert w.client.get(route, params={"project": other.p}).status_code == 404
+        assert w.client.get(route, params={"project": w.p}).status_code == 200
+    w.send(w.route + "/timeline-revisions", dict(action="insert", target=source["id"]))
+    first, second = w.read()["shots"]
+    w.send(
+        f"shots/{second['id']}/annotations",
+        dict(text="Match", primitive="global_restyle", start=1, end=3, anchor=2),
+    )
+    w.send(w.route + "/timeline-revisions", dict(action="move", target=second["id"], index=0))
+    w.send(w.route + "/timeline-revisions", dict(action="trim", target=first["id"], start=2, end=4))
+    a, b = w.read()["shots"]
+    assert (
+        a["note"]
+        and a["revision"] == second["revision"]
+        and not b["note"]
+        and b["revision"] != first["revision"]
+    )
+
+
+def test_G07_G09_G10_G17_matte_archive(isolated):
+    w = Workspace()
+
+    def upload(name, value):
+        body = png(np.full((90, 160, 3), value, np.uint16))
+        target = w.send(w.route + "/uploads", dict(name=name, bytes=len(body)))["resource_id"]
+        response = w.client.put(
+            f"uploads/{target}/content",
+            params={"project": w.p},
+            content=body,
+            headers={"Idempotency-Key": uid()},
+        )
+        assert response.status_code == 200
+        key = response.json()["resource_id"]
+        assert verified(key).read_bytes() == body
+        return target, key
+
+    ref, key = upload("reference.png", 32000)
+    w.send(f"uploads/{ref}/complete", dict(kind="reference", sha=key, color="srgb"))
+    w.work()
+    asset = next(iter(w.read()["assets"]))
+    look = dict(references=[dict(id=asset, role="palette")], intent="Warm light", preserve="Faces")
+    w.send(w.route + "/look-bibles", look)
+    images = [upload(f"frame_{i:04}.png", v) for i, v in enumerate([0, 0, 65535])]
+    first, key = images[0]
+    request = dict(kind="sequence", color="srgb", png_rate="24", others=[k for k, _ in images[1:]])
+    w.send(f"uploads/{first}/complete", dict(**request, sha="0" * 64), 422)
+    w.send(f"uploads/{first}/complete", dict(**request, sha=key))
+    w.work()
+    s = w.read()
+    (sh,) = s["shots"]
+    assert sh["end"] == 4 and s["sources"][sh["source"]]["cuts"] == [3]
+    sid = sh["id"]
+    route = f"shots/{sid}/annotations"
+    w.send(
+        route, dict(text="Match reference", primitive="global_restyle", start=0, anchor=0, end=4)
+    )
+    old = w.plan([sid])["plan"]["operations"][0]
+    w.send(w.route + "/look-bibles", {**look, "intent": "Cold light"})
+    new = w.plan([sid])["plan"]["operations"][0]
+    assert old["binding"] != new["binding"] and old["look"]["intent"] == "Warm light"
+    assert new["controls"] == ["depth", "edge"] and new["blockers"]
+    points = [dict(x=x, y=y) for x, y in [(0.2, 0.2), (0.6, 0.2), (0.6, 0.6), (0.2, 0.6)]]
+    note = dict(
+        text="Repair sign",
+        primitive="localized_edit",
+        start=0,
+        anchor=0,
+        end=2,
+        anchors=[dict(frame=0, points=points)],
+        feather=2,
+    )
+    w.send(route, note)
+    w.send(f"shots/{sid}/lock", dict(locked=True), 409)
+    w.work()
+    (partial,) = w.read()["masks"].values()
+    assert partial["missing"] == 1
+
+    def review(m, status):
+        return w.send(
+            "masks/" + m["id"] + "/reviews", dict(accept=True, support_sha=m["support_sha"]), status
+        )
+
+    assert review(partial, 409)["code"] == "mask_unreviewed"
+    bound = w.send(route, {**note, "end": 1})["resource_id"]
+    w.work()
+    assert review(partial, 409)["code"] == "approval_stale"
+    complete = next(m for m in w.read()["masks"].values() if m["note"] == bound)
+    review(complete, 200)
+    plan = w.plan([sid])
+    assert plan["plan"]["operations"][0]["review"]["accept"]
+    w.run(plan, 409)
+    strip = w.route + "/timeline-revisions"
+    w.send(strip, dict(action="original", target=sid))
+    w.send(w.route + "/exports")
+    w.work()
+    with ZipFile(verified(w.read()["exports"][0]["artifact"])) as archive:
+        assert json.loads(archive.read("manifest.json"))["mattes"][0]["applied"] is False
+
+        def matte(i):
+            data = archive.read(f"mattes/{complete['id']}/frame_{i:06}.png")
+            return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)
+
+        assert matte(0)[32, 64] == 65535 and matte(0)[0, 0] == 0
+        assert not any(matte(i).any() for i in [1, 2, 3])
+    w.send(strip, dict(action="confirm", target=sid, cuts=[3]))
+    shots = w.read()["shots"]
+    assert [(sh["start"], sh["end"], sh["note"]) for sh in shots] == [(0, 3, None), (3, 4, None)]
+    review(complete, 409)
+    print(
+        "G07/G10 two shots at 3; missing and stale support refused, accepted support",
+        complete["support_sha"],
+    )
+
+
+@pytest.fixture
+def worker_root():
+    with TemporaryDirectory(dir=SCRATCH) as path:
+        yield Path(path)
+
+
+def test_G14_G22_G23_process_loss(isolated, worker_root):
+    w = Workspace()
+    w.send(w.route + "/demo")
+    w.work()
+    sh = w.read()["shots"][0]
+    w.send(w.route + "/timeline-revisions", dict(action="trim", target=sh["id"], start=7, end=10))
+    w.send(
+        "shots/" + sh["id"] + "/annotations",
+        dict(text="Retain color", primitive="deterministic", start=0, anchor=0, end=3),
+    )
+    w.run(w.plan([sh["id"]]))
+    # The child has its own connection and dies after publishing bytes but before promotion.
+    script = """import os,sys,json
+from pathlib import Path
+from baton import db, worker
+j=db.claim('before-crash')
+result=worker.execute(j,Path(sys.argv[1]))
+print(json.dumps(result),flush=True)
+os._exit(73)
+"""
+    proc = subprocess.run(
+        [sys.executable, "-c", script, str(worker_root)],
+        env={**os.environ, "PGOPTIONS": "-c search_path=" + isolated},
+        capture_output=True,
+        timeout=10,
+    )
+    assert proc.returncode == 73, proc.stderr
+    result = json.loads(proc.stdout)
+    verified(result["artifact"])
+    assert not w.read()["versions"]
+    with db.engine.begin() as c:
+        db.sql(c, "UPDATE jobs SET expires=now()-interval '1 minute' WHERE state='running_local'")
+    db.engine.dispose()
+    w.work()
+    state = w.read()
+    (version,) = state["versions"].values()
+    src = state["sources"][sh["source"]]
+    assert version["canonical"] == result["canonical"]
+    assert (
+        json.loads(verified(version["canonical"]).read_bytes())["frames"]
+        == json.loads(verified(src["canonical"]).read_bytes())["frames"][7:10]
+    )
+    w.send(
+        w.route + "/reviews", dict(decisions=[dict(**bind(version), accept=True, stage="preview")])
+    )
+    w.run(w.plan([bind(version)], True))
+    attempt = db.claim("late")
+    finaldir = worker_root / "late"
+    finaldir.mkdir()
+    final = worker.execute(attempt, finaldir)
+    w.send("jobs/" + attempt["id"] + "/cancel")
+    assert w.read()["jobs"][0]["state"] == "cancel_requested"
+    assert worker.promote(attempt, final)
+    db.engine.dispose()
+    state = w.read()
+    assert (
+        state["versions"][final["id"]]["canceled"] and state["shots"][0]["preview"] == version["id"]
+    )
+    assert not state["shots"][0]["selection"]
+    w.send(w.route + "/exports", status=409)
+    print(
+        "G14/G22/G23 crash before promotion, identical canonical retry",
+        version["canonical"],
+        "late final retained but not selected",
+    )

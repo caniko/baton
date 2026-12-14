@@ -1,0 +1,487 @@
+import re
+from datetime import datetime, timezone
+from time import time
+
+from . import db
+from .clock import duration, windows
+from .codec import BUILD, preview_size
+from .store import Problem, digest, require, uid
+
+TARIFF = "local-no-external-spend-v1"
+PROFILE = {
+    "ffmpeg": BUILD,
+    "canonical": "rec709_sdr_rgb16",
+    "grade": "rgb-code-values-v1",
+    "lut": "cube-trilinear-v1",
+    "finalization": "reuse_approved_pixels",
+    "destination": "local",
+    "review": "vp9-opus-webm-v1",
+    "delivery": "prores-hq-pcm24+h264-aac-v1",
+}
+BLOCKED = {
+    "localized_edit": "SAM 2.1 tracking and Wan VACE masked video are not qualified.",
+    "global_restyle": "No qualified worker consumes depth, edges and all pinned references.",
+}
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def record(**values):
+    data = {"id": uid(), "created": now(), **values}
+    return {**data, "sha": digest(data)}
+
+
+def project(s, x):
+    s.update(
+        schema_version="1.0",
+        **x,
+        shots=[],
+        sources={},
+        assets={},
+        notes={},
+        looks=[],
+        masks={},
+        plans={},
+        authorizations={},
+        versions={},
+        reviews=[],
+        exports=[],
+        artifacts={},
+        timeline=uid(),
+    )
+
+
+def get(items, key):
+    require(key in items, "Item not in this project", "artifact_missing", 404)
+    return items[key]
+
+
+def shot(s, key, editable=True):
+    item = next((v for v in s["shots"] if v["id"] == key), None)
+    require(item, "Shot has changed", "revision_conflict", 409)
+    require(not editable or not item["locked"], "Unlock this shot first", "locked_shot", 409)
+    return item
+
+
+def new_shot(source, a, b):
+    return dict(
+        id=uid(),
+        revision=uid(),
+        source=source,
+        start=a,
+        end=b,
+        locked=False,
+        note=None,
+        preview=None,
+        selection=None,
+    )
+
+
+def extent(sh):
+    return sh["end"] - sh["start"]
+
+
+def snapshot(s):
+    return {k: s[k] for k in ("rate", "size", "timeline", "shots")}
+
+
+def edit(s, x):
+    strip = s["shots"]
+    key, action = x["target"], x["action"]
+    if action == "insert":
+        src = get(s["sources"], key)
+        strip.append(new_shot(key, 0, src["count"]))
+    else:
+        sh = shot(s, key)
+        i = strip.index(sh)
+        if action == "move":
+            j = x["index"]
+            require(0 <= j < len(strip), "Invalid destination")
+            require(
+                not any(a["locked"] for a in strip[min(i, j) : max(i, j) + 1]),
+                "Cannot cross a locked shot",
+                "locked_shot",
+                409,
+            )
+            strip.insert(j, strip.pop(i))
+        elif action == "remove":
+            strip.pop(i)
+        elif action == "original":
+            sh["selection"] = "original"
+            sh["preview"] = None
+            s["reviews"].append(
+                record(
+                    shot=key,
+                    stage="original",
+                    accept=True,
+                    revision=sh["revision"],
+                    artifact=s["sources"][sh["source"]]["canonical"],
+                )
+            )
+        elif action == "trim":
+            a, b = x["start"], x["end"]
+            require(
+                b is not None and 0 <= a < b <= s["sources"][sh["source"]]["count"],
+                "Invalid source range",
+            )
+            sh.update(new_shot(sh["source"], a, b))
+            sh["id"] = key
+        else:
+            marks = [0, *(x["cuts"] if action == "confirm" else [x["index"]]), extent(sh)]
+            require(marks == sorted(set(marks)), "Cuts must be distinct interior frames in order")
+            strip[i : i + 1] = [
+                new_shot(sh["source"], sh["start"] + a, sh["start"] + b)
+                for a, b in zip(marks, marks[1:])
+            ]
+    duration(sum(map(extent, strip)), s["rate"])
+    s["timeline"] = uid()
+
+
+def invalidate(sh):
+    sh.update(preview=None, selection=None)
+
+
+def look(s, x):
+    refs = [{**r, **get(s["assets"], r["id"])} for r in x["references"]]
+    require(
+        all(r["kind"] == "reference" for r in refs) and len({r["sha"] for r in refs}) == len(refs),
+        "Pin distinct reference images",
+    )
+    item = record(**{**x, "references": refs})
+    s["looks"].append(item)
+    for sh in s["shots"]:
+        if (
+            not sh["locked"]
+            and sh["note"]
+            and s["notes"][sh["note"]]["primitive"] == "global_restyle"
+        ):
+            invalidate(sh)
+    return item["id"]
+
+
+def annotate(s, key, x):
+    from .pixels import polygon
+
+    sh = shot(s, key)
+    require(
+        0 <= x["start"] <= x["anchor"] < x["end"] <= extent(sh),
+        "Anchor must be inside the shot-local note range",
+    )
+    require(
+        len({a["frame"] for a in x["anchors"]}) == len(x["anchors"]),
+        "Only one correction per frame",
+    )
+    left, top, width, height = s["sources"][sh["source"]]["rect"]
+    w, h = s["size"]
+    for a in x["anchors"]:
+        require(x["start"] <= a["frame"] < x["end"], "Correction outside note")
+        require(
+            all(
+                left <= p["x"] * w <= left + width and top <= p["y"] * h <= top + height
+                for p in a["points"]
+            ),
+            "Draw inside the picture, not the bars",
+        )
+        polygon(a["points"], s["size"])
+    parent = x["parent"]
+    if parent:
+        v = get(s["versions"], parent)
+        require(
+            v["revision"] == sh["revision"] and not v["canceled"],
+            "Parent pixels belong to a different shot",
+            "approval_stale",
+            409,
+        )
+    if x["reference"]:
+        require(get(s["assets"], x["reference"])["kind"] == "reference", "Choose a reference still")
+    lut = x["grade"]["lut"]
+    if lut:
+        require(get(s["assets"], lut)["kind"] == "lut", "Choose a .cube table")
+    assets = {i: s["assets"][i]["sha"] for i in (lut, x["reference"]) if i}
+    item = record(
+        **x,
+        shot=key,
+        revision=sh["revision"],
+        assets=assets,
+        parent_sha=s["versions"][parent]["canonical"]
+        if parent
+        else s["sources"][sh["source"]]["canonical"],
+    )
+    s["notes"][item["id"]] = item
+    sh["note"] = item["id"]
+    invalidate(sh)
+    return item["id"]
+
+
+def binding(s, sh):
+    note = s["notes"].get(sh["note"])
+    look_sha = (
+        s["looks"][-1]["sha"]
+        if note and note["primitive"] == "global_restyle" and s["looks"]
+        else None
+    )
+    return digest(
+        [sh["revision"], note["sha"] if note else None, look_sha, s["size"], s["rate"], PROFILE]
+    )
+
+
+def candidate(s, x, stage):
+    v = get(s["versions"], x["version"])
+    sh = shot(s, v["shot"])
+    require(
+        v["stage"] == stage
+        and not v["canceled"]
+        and v["artifact"] == x["artifact"]
+        and v["plan_sha"] == x["plan_sha"]
+        and binding(s, sh) == v["binding"],
+        "This version changed since review",
+        "approval_stale",
+        409,
+    )
+    if stage == "final":
+        require(
+            sh["preview"] == v["preview"] and accepted(s, v["preview"]) == v["acceptance"],
+            "Preview approval changed",
+            "approval_stale",
+            409,
+        )
+    return v, sh
+
+
+def accepted(s, key):
+    last = next((r for r in reversed(s["reviews"]) if r.get("version") == key), None)
+    require(last and last["accept"], "Accept the exact candidate first", "approval_stale", 409)
+    return last["sha"]
+
+
+def review(s, items):
+    conflicts = {}
+    for x in items:
+        try:
+            v, sh = candidate(s, x, x["stage"])
+        except Problem as e:
+            conflicts[x["version"]] = e.message
+            continue
+        s["reviews"].append(
+            record(
+                **x,
+                shot=sh["id"],
+                binding=v["binding"],
+                policy=v["policy"],
+                parent=v["parent"],
+                reviewer="owner",
+            )
+        )
+        if x["stage"] == "preview":
+            if x["accept"] or sh["preview"] == v["id"]:
+                sh.update(preview=v["id"] if x["accept"] else None, selection=None)
+        elif x["accept"] or sh["selection"] == v["id"]:
+            sh["selection"] = v["id"] if x["accept"] else None
+    return conflicts
+
+
+def blockers(s, n):
+    primitive = n["primitive"]
+    if re.search(
+        r"\b(dialogue|soundtrack|audio|voiceover|captions?|every scene|all shots|everywhere|throughout|every matching|say|speech|and then|and|or)\b|[;\n]",
+        n["text"],
+        re.IGNORECASE,
+    ):
+        yield "Split compound notes into one supported picture change per plan."
+    if primitive == "deterministic":
+        if (
+            n["anchors"]
+            or n["reference"]
+            or re.search(
+                r"\b(remove|replace|restyle|erase|object|generate|track|inpaint)\b",
+                n["text"],
+                re.IGNORECASE,
+            )
+        ):
+            yield "A manual grade cannot edit objects, regions or references."
+    elif primitive == "localized_edit":
+        if not n["anchors"]:
+            yield "Draw a region on an exact frame."
+        mask = next((m for m in s["masks"].values() if m["note"] == n["id"]), None)
+        review = next(
+            (r for r in reversed(s["reviews"]) if mask and r.get("mask") == mask["id"]), None
+        )
+        if not review or not review["accept"]:
+            yield "No reviewed temporal support for this parent."
+    elif primitive == "global_restyle":
+        if n["anchors"]:
+            yield "A region cannot be widened to a whole-frame restyle."
+        if not s["looks"]:
+            yield "Pin a Look Bible first."
+    if primitive in BLOCKED:
+        yield BLOCKED[primitive]
+
+
+def plan(s, stage, targets):
+    operations = []
+    excluded = []
+    for target in targets:
+        extra = {}
+        if stage == "final":
+            v, sh = candidate(s, target, "preview")
+            require(sh["preview"] == v["id"], "Preview not selected", "approval_stale", 409)
+            extra = dict(
+                preview=v["id"],
+                acceptance=accepted(s, v["id"]),
+                preview_artifact=v["artifact"],
+                canonical=v["canonical"],
+            )
+        else:
+            sh = shot(s, target, False)
+            if sh["locked"]:
+                excluded.append(target)
+                continue
+        n = get(s["notes"], sh["note"])
+        require(not any(op["shot"] == sh["id"] for op in operations), "Choose each shot once")
+        primitive = n["primitive"]
+        reasons = list(blockers(s, n))
+        if primitive in BLOCKED:
+            extra.update(windows=windows(n["start"], n["end"], extent(sh), s["rate"]), native=None)
+        if primitive == "localized_edit":
+            mask = next((m for m in s["masks"].values() if m["note"] == n["id"]), None)
+            extra.update(
+                mask=mask,
+                review=next(
+                    (r for r in reversed(s["reviews"]) if mask and r.get("mask") == mask["id"]),
+                    None,
+                ),
+            )
+        if primitive == "global_restyle":
+            extra.update(controls=["depth", "edge"], look=s["looks"][-1] if s["looks"] else None)
+        operations.append(
+            dict(
+                id=uid(),
+                shot=sh["id"],
+                revision=sh["revision"],
+                binding=binding(s, sh),
+                note=n,
+                primitive=primitive,
+                parent=n["parent"],
+                source=sh["source"],
+                range=[sh["start"], sh["end"]],
+                blockers=reasons,
+                dependencies=[],
+                **extra,
+            )
+        )
+    require(operations, "No unlocked shots", "locked_shot", 409)
+    blocked = any(op["blockers"] for op in operations)
+    quote_id = uid()
+    plan = record(
+        stage=stage,
+        operations=operations,
+        excluded=excluded,
+        timeline=snapshot(s),
+        profile=PROFILE,
+        view=preview_size(s["size"]) if stage == "preview" else s["size"],
+        quote_id=quote_id,
+        blocked=blocked,
+        project=s["id"],
+    )
+    cost = None if blocked else 0
+    quote = record(
+        id=quote_id,
+        plan_sha=plan["sha"],
+        tariff=TARIFF,
+        expires=int(time()) + 900,
+        currency="USD",
+        low=cost,
+        high=cost,
+        upper=cost,
+        eta=None,
+        lines=[dict(operation=op["id"], upper=cost, attempts=1) for op in operations],
+    )
+    s["plans"][plan["id"]] = {"plan": plan, "quote": quote}
+    return plan["id"]
+
+
+def authorize(c, s, key, x):
+    bundle = get(s["plans"], key)
+    p, q = bundle["plan"], bundle["quote"]
+    require(
+        not p["blocked"] and p["profile"] == PROFILE,
+        "This recipe is not qualified",
+        "adapter_unqualified",
+        409,
+    )
+    require(
+        p["sha"] == x["plan_sha"]
+        and q["sha"] == x["quote_sha"]
+        and q["plan_sha"] == p["sha"]
+        and q["tariff"] == TARIFF
+        and key not in s["authorizations"]
+        and p["timeline"]["timeline"] == s["timeline"],
+        "Plan or quote changed",
+        "approval_stale",
+        409,
+    )
+    require(q["expires"] > time(), "Review a fresh quote", "quote_expired", 409)
+    require(q["upper"] == x["spend_limit"] == 0, "External spend disabled", "budget_exceeded", 403)
+    jobs = []
+    for op in p["operations"]:
+        sh = shot(s, op["shot"])
+        require(
+            op["primitive"] == "deterministic" and binding(s, sh) == op["binding"],
+            "Inputs changed",
+            "approval_stale",
+            409,
+        )
+        if p["stage"] == "final":
+            require(
+                sh["preview"] == op["preview"] and accepted(s, op["preview"]) == op["acceptance"],
+                "Preview changed",
+                "approval_stale",
+                409,
+            )
+        jobs.append(
+            db.enqueue(
+                c,
+                s["id"],
+                p["stage"],
+                dict(plan=key, operation=op["id"], shot=sh["id"], sha=p["sha"]),
+            )
+        )
+    s["authorizations"][key] = record(**x, jobs=jobs, owner="owner")
+    return jobs
+
+
+def selections(s):
+    require(s["shots"], "Add shots before exporting")
+    selected = []
+    for sh in s["shots"]:
+        key = sh["selection"]
+        require(
+            key, "Accept each final or choose its unchanged original", "final_not_approved", 409
+        )
+        if key == "original":
+            approval = next(
+                r["sha"]
+                for r in reversed(s["reviews"])
+                if r.get("stage") == "original"
+                and r["shot"] == sh["id"]
+                and r["revision"] == sh["revision"]
+            )
+        else:
+            v = get(s["versions"], key)
+            require(
+                v["stage"] == "final"
+                and v["validated"]
+                and v["binding"] == binding(s, sh)
+                and v["revision"] == sh["revision"]
+                and v["preview"] == sh["preview"]
+                and v["acceptance"] == accepted(s, sh["preview"])
+                and not v["canceled"],
+                "Selection changed",
+                "final_not_approved",
+                409,
+            )
+            approval = accepted(s, key)
+        selected.append(dict(shot=sh["id"], version=key, approval=approval))
+    return selected

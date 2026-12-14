@@ -1,0 +1,3 @@
+# Baton · finishing bench
+
+Use the dark grading monitor with a compact instrument rail rather than a light contact sheet: the image stays neutral, and frame controls and approval states stay in sight. Variance 4, motion 2, density 8. Stage #0e1012, panel #191c20, rule #393f45, ink #f3f5f6, muted #b2bbc4, active #c8ef77. IBM Plex Sans for headings and controls, IBM Plex Mono for frame counts and costs. Left align on a 4/8/16/24 px rhythm. One continuous strip of stills with a lime playhead at the exact shot fraction. Flat surfaces, fine separators, no gradients. Keep the monitor above controls on small screens. Focus outlines; brief opacity transitions only, disabled with reduced motion.
