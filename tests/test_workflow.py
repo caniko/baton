@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import sys
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,9 +18,11 @@ from sqlalchemy import create_engine
 
 from baton import db, domain, worker
 from baton.api import ORIGIN, app
-from baton.codec import probe
-from baton.interchange import validate
+from baton.clock import boundary
+from baton.codec import codec, encode, probe
+from baton.interchange import validate, wav
 from baton.pixels import png
+from baton.spike import chart
 from baton.store import HOME, SCRATCH, Problem, checksum, uid, verified
 
 
@@ -41,7 +44,7 @@ def isolated(monkeypatch):
 
 
 class Workspace:
-    def __init__(self):
+    def __init__(self, size=(160, 90)):
         self.client = TestClient(
             app,
             base_url=ORIGIN + "/api/v1/",
@@ -50,7 +53,7 @@ class Workspace:
                 "X-Baton": "1",
             },
         )
-        self.p = self.send("projects", {"name": "Chart", "size": [160, 90], "rate": "30000/1001"})[
+        self.p = self.send("projects", {"name": "Chart", "size": size, "rate": "30000/1001"})[
             "resource_id"
         ]
         self.route = "projects/" + self.p
@@ -240,6 +243,105 @@ def test_G08_G11_G18_G23_G24_G25(isolated, tmp_path):
         "samples",
         manifest["samples"],
     )
+
+
+def test_G25_mixed_resolve_fixture(isolated, tmp_path):
+    """Prepare the second G29 import. SDK/media checks, not a Resolve observation."""
+    size, rate = [640, 360], "30000/1001"
+    w = Workspace(size)
+    flashes = (0, 8, 20, 23)
+    pcm = np.zeros((boundary(24, rate), 2), "<i2")
+    for frame in flashes:
+        start = boundary(frame, rate)
+        pcm[start : start + 32] = 24000
+    wav(tmp_path / "clicks.wav", pcm.tobytes())
+
+    def picture():
+        for i in range(24):
+            image = chart(i, size)
+            if i in flashes:
+                image[:32, :32] = 65535
+            yield image
+
+    a, b = tmp_path / "clicks.mov", tmp_path / "silent.mp4"
+    encode(a, picture(), size, rate, 24, tmp_path / "clicks.wav")
+    encode(b, (chart(i, size, offset=32) for i in range(24)), size, rate, 24)
+    for path in (a, b):
+        body = dict(name=path.name, bytes=path.stat().st_size)
+        key = w.send(w.route + "/uploads", body)["resource_id"]
+        response = w.client.put(
+            f"uploads/{key}/content",
+            params={"project": w.p},
+            content=path.read_bytes(),
+            headers={"Idempotency-Key": uid()},
+        )
+        assert response.status_code == 200
+        # The ProRes bitstream carries Rec.709 metadata but no decoded range flag.
+        color = "bt709-limited" if path == a else "tags"
+        w.send(f"uploads/{key}/complete", dict(sha=checksum(path), kind="video", color=color))
+        w.work()
+
+    strip = w.route + "/timeline-revisions"
+    first, silent = w.read()["shots"]
+    w.send(strip, dict(action="insert", target=first["source"]))
+    repeat = w.read()["shots"][-1]["id"]
+    w.send(strip, dict(action="move", target=first["id"], index=2))
+    w.send(strip, dict(action="move", target=repeat, index=0))
+    w.send(strip, dict(action="original", target=first["id"]))
+    w.send(f"shots/{first['id']}/lock", {"locked": True})
+    for sid, start, end in [(repeat, 8, 21), (silent["id"], 2, 19)]:
+        w.send(strip, dict(action="trim", target=sid, start=start, end=end))
+        w.send(
+            f"shots/{sid}/annotations",
+            dict(
+                primitive="deterministic",
+                text="Warm grade",
+                grade={"warmth": 0.5},
+                start=0,
+                end=end - start,
+                anchor=0,
+            ),
+        )
+    targets = [repeat, silent["id"]]
+    for stage in ("preview", "final"):
+        w.run(w.plan(targets, final=stage == "final"))
+        w.work(2)
+        targets = [bind(v) for v in w.read()["versions"].values() if v["stage"] == stage]
+        decisions = [dict(**v, stage=stage, accept=True) for v in targets]
+        assert not w.send(w.route + "/reviews", dict(decisions=decisions))["conflicts"]
+    w.send(w.route + "/exports")
+    w.work()
+    s = w.read()
+    assert s["shots"][-1]["locked"]
+    archive = s["exports"][0]["artifact"]
+    original, moved = tmp_path / "export", tmp_path / "relocated"
+    with ZipFile(verified(archive)) as z:
+        z.extractall(original)
+    original.rename(moved)
+    manifest = json.loads((moved / "manifest.json").read_text())
+    cuts = manifest["cuts"]
+    validate(moved, cuts, rate)
+    assert [c["shot"] for c in cuts] == [repeat, silent["id"], first["id"]]
+    assert [c["source_range"] for c in cuts] == [[8, 21], [2, 19], [0, 24]]
+    assert [c["timeline_start"] for c in cuts] == [0, 13, 30]
+    assert [c["version"] for c in cuts] == [sh["selection"] for sh in s["shots"]]
+    assert {c["version"] for c in cuts[:2]} == {v["version"] for v in targets}
+    assert cuts[2]["version"] == "original"
+    observed = []
+    for cut in cuts:
+        movie = moved / cut["path"]
+        assert checksum(movie) == cut["baked"]
+        with codec(["-i", movie, "-vf", "crop=8:8:8:8,format=gray", "-f", "rawvideo", "-"]) as pipe:
+            patch = np.frombuffer(pipe.read(), np.uint8).reshape(-1, 64)
+        assert len(patch) == cut["frames"]
+        observed.extend(np.flatnonzero(patch.mean(axis=1) > 220) + cut["timeline_start"])
+    assert observed == [0, 12, 30, 38, 50, 53]
+    with wave.open(str(moved / "audio/sequence.wav")) as audio:
+        actual = np.frombuffer(audio.readframes(audio.getnframes()), "<i2").reshape(-1, 2)
+    # B(8)..B(21) of A, B(30)-B(13) samples of silence, then all of A.
+    expected = np.concatenate((pcm[12813:33634], np.zeros((27227, 2), "<i2"), pcm))
+    assert np.array_equal(actual, expected)
+    print("G25 mixed-source ZIP", archive, "54 frames, 86486 samples; G29 needs Resolve")
 
 
 def test_G20_G21_G22(isolated):
