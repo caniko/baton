@@ -1,0 +1,77 @@
+{
+  "as_of": "2026-12-14T20:09:03Z",
+  "release": "pilot_incomplete",
+  "milestone": "Reached tracked and reviewed matte. Generation blocked. No generated artifact, proxy approval, final approval or generated export.",
+  "private_root": ".work/qualification/2026-12-14-continuation",
+  "baseline": "baseline.json",
+  "baton": {
+    "application_commit": "1fbbc0c2b971f66e73e532a0500ce38c7f51d0a135e7f6b4cf1a4c77b426cb0d",
+    "branch": "feature/finishing-workspace",
+    "head": "5e16f433c458826c5a21167856cf9a0b66b8002e28379fd46f4fa60b4fbca980",
+    "application_delta_sha256": "4d99ad7250f6101cb02b55d3c02d732c80977ab73c1c2ecd23270eb855ba3938",
+    "scope": "See evidence/FO-022/tracking.json. Includes the original unstaged S1 fix and tests. Excludes status/evidence to avoid a self-referential hash. Both supplied untracked specification packages preserved. The verification run preceded the application commit and did not publish or deploy anything.",
+    "owner": "Astra: API/domain, tracking adapter, worker, masks, matte archive, React, checks and handoff. No active writers or outstanding jobs from this run."
+  },
+  "canix": {
+    "branch": "trunk",
+    "baseline_head": "5abc7e00411349a315ee397de222fa4a5cbc2e58",
+    "head": "19b1fed62419df13af0a6b52ff82912b22db3c0b",
+    "git_diff_binary_HEAD_sha256": "dc86044feff8485e7f220b7542a12a43b6db7289c5b1e53924ac7ba36fbac775",
+    "resolve_delta_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scope": "flake/davinci_resolve.nix, flake/default.nix and flake.lock. No Canix edits. Concurrent commits changed only the canicode pin within this scope; Harbor and Resolve definitions unchanged. Baseline lock and other dirty state in baseline.json."
+  },
+  "tasks": {
+    "BC-001": "Live baseline captured; not using pre-fix suite totals as current proof.",
+    "BC-002": "Independent PASS on S1 only. Historical CHANGES retained. See evidence/FO-032/s1-closure.json.",
+    "BC-003": "SAM verified; Wan Q0 incomplete. See evidence/FO-002/continuation.json for actual imports, polarity, proposed policy and inventory gaps.",
+    "BC-004": "Blocked before Atlas Q1: no staged Wan set, runtime or exclusive GPU window. Zero generation attempts. No backend variants spent.",
+    "BC-005": "Nomad reassessed. No Baton allocation, stale GPU admission and occupied CUDA memory. No remote transfer or execution of the model.",
+    "BC-006": "No complete diagnostic or five-second preview profile. Existing control map is 80 samples plus one pad, crop indices 0–79 for [0,120), not generated output.",
+    "BC-007": "Integrated opt-in SAM, revisioned support, flags, correction, animated review, persistence and export. See evidence/FO-022/tracking.json. Human textured-clip review still required.",
+    "BC-008": "Generation and finalization blocked by BC-006. Explicit original-only archive verified separately. G12/G13 exact exterior results remain synthetic only.",
+    "BC-009": "Local recovery, budget, cancellation and regression checks below. No evidence for a generation worker or remote provider recovery.",
+    "BC-010": "Fresh evaluation and runtime build passed. Official installer missing; requireFile failed as designed.",
+    "BC-011": "SDK and media oracle only. Resolve not launched; actual import, playback, alignment and moved-folder relink not run.",
+    "BC-012": "Global recipe blocked: no qualified model consuming depth plus edge/motion and pinned references. No seam or generated final assessment.",
+    "BC-013": "Zero real batches. No representative profile, no 20 warm or three cold repetitions per workload, no p95 or success-rate claim.",
+    "BC-014": "All gates reconciled. No blind results: three mixed-source sequences, generated candidates, five independent raters and the accepted generated-final Resolve check still missing."
+  },
+  "verification": {
+    "suite": "BATON_TEST_SAM=1 PYTEST_ADDOPTS='-s --tb=short' ./run check: 35 passed in 48.11 s, private PostgreSQL schemas. Real 8-frame SAM on trimmed graded parent, anchor inside range, both directions, no alpha outside [1,9) or picture. Controlled lease loss after persisted result: 8b6a3b2eeb6274d2165518458723a3d9, support 2681fbedfaccb2854a27933bb233702d0283da920fcf514215a9539d330fc442. Fenced prior attempt, recovered identical result, one settlement. Late cancellation 52e73d84376c41a370d4dafeaf0bc8f2 did not change active matte.",
+    "browser": ".venv/bin/python tests/annotations.py and .venv/bin/python tests/browser.py passed. Chromium 158 DPR/zoom 1/1 and 2/2 matched effective SHA-256 be5c4e25d8afe6052de25ec89d9a8d9b9330b65d3190981a8fdd96f74d29359c. Chromium 158 and Firefox 162 grade, reload, approval and ZIP; 390/1280/1440 layouts. SAM walkthroughs in Chromium only.",
+    "static": "Ruff check --select F,E9,I and format --check baton tests migrations; ty check on sam_predict.py under the SAM interpreter; shellcheck run baton/sam.sh; uv lock --check; python -m baton.api, npm --prefix web run contracts and run build (tsc and Vite); git diff --check passed.",
+    "additional": "Reopened persisted approved mattes and blocked preview plans without resubmitting. Rechecked actual source/preview/final pixels and X-Frame for both S1 sizes and explicit rect precedence. Offline plan checks refused profile drift, locked shots, 121 frames, too many pixels, missing config and generator authorization. Private UI database: 41 jobs closed, zero external allocation, provider intents or receipts. App, worker and private PostgreSQL stopped.",
+    "prior_failures": "Retained initial logs. Initial UI assertion matched both dialog warning and JSON; checked existing approvals and the scoped alert after restart, did not retry jobs. First boundary assertion expected full opacity at a feathered edge. Corrected the oracle to require partial edge and opaque interior. Lasso check measured a stale canvas during alert removal; measure stage instead, unchanged coordinate and hash requirements. A concurrent tracker delayed demo ingest to the browser deadline; isolated the browser walkthroughs. SAM stderr includes nonfatal '(null): No such file or directory' lines; output hashes, counts and masks validated separately.",
+    "logs_sha256": {
+      "baseline.json": "c6ab0ac51405543e713c86ac0a7ef15a3f2ec0d81708e195700e5927c93ebde0",
+      "check-final.log": "25d1a2de828f0db54b4b9165b4912cb8ffe48aa1c7bedc9186379b30ea1bd998",
+      "annotations-final.log": "c1bc84d5916892b299df904dff7800ffeb3a7f9e23dfe95951b8097074585aaa",
+      "browser-final.log": "dc4c3a514ff5fdfa11becc6283f62f7e91ab83b35f543a940260d05668deed71",
+      "build-final.log": "216d2800afb4b19c1326294ea43074039e27bfa993faae2f724c74d95f65cfbf",
+      "archive.log": "d50d470f165984e1d41dfad5780d4df49eb83e007434867e7e75559e6292bd7a",
+      "reopen-final.log": "9e78aec3c99a78c15fa8ca557d31b2235eebf0f17f772b0ec0b70b05899602dc",
+      "preflight-final.log": "934b71aef2dc0f0999c4cc2beca8e15bf35355347e26eaf7051964f8a84a1ccb",
+      "runtime2.log": "f881c5052fefcc2598da96b9b81146a082f067a00410efc32797374e1655e7ae",
+      "resolve-identity2.log": "9c0efb31b4954bcece6b0bd750db84c958cb132c675a2d2df9355834be0012e2",
+      "runtime-build.log": "d96e476dd907ff4de2bfeb9a3e64f3259abb92f24c298032dee9b924a9df01f3",
+      "installer.log": "5d90624d9d2e899d0120c3fe6ee36d190eb6a93b23679e9eb8465a7366245d29"
+    }
+  },
+  "resolve": {
+    "target": "Free 21.1.2 Linux build 10, Atlas, Harbor 3f7aeb91a4494e195bac665cf3e76b4de8c322d7",
+    "evaluation": "Initial 45s lease timeout, then Canix lease granted after 169s. Identity and derivation paths in resolve-identity2.log. canix cache binary build .#legacyPackages.x86_64-linux.atlas-davinci-resolve.runtime --no-push --max-jobs 1 --cores 2 --eval-wait-seconds 120 passed. resolve-runtime glxinfo -B: RX 7900 XTX; clinfo -l: gfx1100. No held evaluation lease.",
+    "installer": "DaVinci_Resolve_21.1.2_Linux.zip",
+    "recursive_nar_hash": "sha256-NBLM7UyaVEwG4801p9fXWpeKgPPaG/p1pFJZFhXQnq0=",
+    "owner_action": "Register with Blackmagic and stage the unmodified ZIP. Verify using nix hash path, not a flat file digest. Commands and fixture import protocol: evidence/FO-032/external-protocol.md section D.",
+    "fixture": ".work/qualification/2026-12-14-feasibility/resolve-imports.zip",
+    "sha256": "8a100425ad10c8b8b66e3ac8d61d58ff24aa639ae9855eb934e84f4193048d1d",
+    "oracle": "43 members; 34 + 7 checksums. Both OTIO timelines 30000/1001, 54 frames, starts 0,13,30 and 86486 WAV sample frames. Flash/click fixture expected frames 0,12,30,38,50,53; click starts 0,19219,48048,60861,80080,84885. Not observed in Resolve."
+  },
+  "ledger": {
+    "path": "evidence/gates.json",
+    "sha256": "e64a7247003a86f041526ae9c670f8547f23b97f19485133e44070de7608cd69",
+    "required": 32, "pass": 16, "blocked": 16, "fail": 0, "not_run": 0, "other": 0,
+    "applicability": "Current check covers clock/ingest arithmetic, local revisions, grade, masks, source/parent identity, budgets, error handling, approvals and export. Current browsers cover viewport, shot operations, grade and review. Prior backup/restore and component probes retain their original scope, not new-profile qualification. Tracking does not establish generator quality, throughput, Resolve or independent human review."
+  },
+  "resume": "No jobs to reconcile. Stage the eight wan/ entries under .work/qualification/2026-12-14-feasibility, then from that directory sha256sum -c the absolute path of evidence/FO-002/weights.sha256. Freeze a separate compatible runtime and notices. Obtain an admitted exclusive Atlas GPU window or a Baton allocation and fresh admission on Nomad. Set deadlines and run Q1 real attention and VAE checks, then Q2 complete diagnostic. Do not authorize a creative render on the tracking profile."
+}

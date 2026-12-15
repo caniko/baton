@@ -16,6 +16,7 @@
     "status": "blocked",
     "evidence": [
       "evidence/FO-002/qualification.md",
+      "evidence/FO-002/continuation.json",
       "evidence/FO-002/weights.sha256",
       "evidence/FO-002/gpu-smoke.sh",
       "evidence/FO-002/rocm-smoke.sh",
@@ -31,6 +32,7 @@
     "status": "blocked",
     "evidence": [
       "evidence/FO-002/qualification.md",
+      "evidence/FO-002/continuation.json",
       "baton/model_fixture.py",
       "evidence/FO-002/controls.log",
       "evidence/FO-032/external-protocol.md"
@@ -281,8 +283,11 @@
       "FO-014",
       "FO-021"
     ],
-    "status": "blocked",
+    "status": "partial",
     "evidence": [
+      "baton/sam.py",
+      "tests/test_workflow.py",
+      "evidence/FO-022/tracking.json",
       "evidence/FO-002/qualification.md",
       "evidence/FO-032/external-protocol.md",
       "evidence/FO-032/annotations.log"

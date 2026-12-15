@@ -1,16 +1,29 @@
 # Baton · pilot_incomplete · 2026-12-14
 
-**V1 has not passed.** The deterministic workflow runs locally. Separate GPU probes returned masks and depth, not edited footage. No panel scored clips and no Resolve installation imported a timeline. All four outcome benchmarks remain blocked. No external generation, account creation, provider upload, release or charge.
+**V1 has not passed.** The five-second test reached real SAM tracking and matte approval through the UI. Wan could not run. The exported picture is the unchanged original, with the reviewed matte alongside it. No generated proxy or final, human panel scores or Resolve import. No external generation, provider upload, release or charge.
 
 Worktree `feature/finishing-workspace`. Baseline `0acc37453d01a5715731ce8f8903a6e457356c522e547ec01082739540cf6f61` contained only a README. The supplied untracked `finishing-orchestrator-v1/` remains unchanged. First implementation `b1cc236d1a395205704a60a7f0ebb5a01a0fe86738417df8a5c3ab088618ffc6`. Tested source `3bd14cb210c862994efbd9c5d4a61ce359a169a96e8419317f5ecb057f7e6951` adds lineage checks and real viewport, cut and resource tests. [Runbook](README.md) · [Decision](docs/adr/001-contracts.md) · [Ticket dependencies and evidence](evidence/backlog.json) · [All 32 gates](evidence/gates.json).
 
 ## What works
 
 - FO-001, 006–009, 011–014, 016–017, 020, 026: local startup, PostgreSQL revisions and durable worker, immutable source/object store, exact SDR conform, source-attached PCM, manual strip and cut corrections, ranged notes, Look Bible, grade/LUT plans and individual preview/final review. Reviewed or unchanged media can leave as an editable one-video/one-audio-track OTIO folder plus delivery encodes.
-- FO-005, 010, 015, 018–019, 021, 027–029, 032 are partial. Strict commands generate the web DTOs. Read models and project snapshots are application-specific, not a complete exchange-schema implementation. The user chooses an operation; free text is a note, not a general language planner. Window maps describe proposals only. The only runnable plan is a deterministic grade at zero external cost. It reuses canonical pixels at finalization and requires another review. The ledger supports intent, unresolved exposure and operator settlement, not live provider lookup. Manual mattes are inspectable, not propagated or applied. There is no automatic object eviction, hard disk reservation or whole-worker sandbox.
-- FO-002–004, 022–025, 030–031 are blocked. The [candidate matrix](evidence/FO-002/qualification.md) distinguishes isolated ROCm results from the disabled application paths. The Wan runtime, full license review, verified combined controls, rights-cleared evaluation set, independent panel and actual Resolve import are missing. The independent Neon review was aborted by the harness request limit before returning a verdict. It did not sign off.
+- FO-005, 010, 015, 018–019, 021–022, 027–029, 032 are partial. The app generates strict command DTOs but uses its own project snapshots. Text is a note, not a planner. Window maps are proposals. Grades are the only runnable picture changes. They reuse approved pixels and require final review. The ledger supports intent, unresolved exposure and settlement, not live provider lookup. There is no automatic eviction, hard disk reservation or whole-worker sandbox.
+- FO-002–004, 023–025, 030–031 are blocked. The [runtime inventory](evidence/FO-002/continuation.json) separates [tested components](evidence/FO-002/qualification.md) from the absent generator. Full license review, combined control consumption, the mixed-source evaluation set, independent scores and actual Resolve import remain outstanding.
 
-## Local checks
+## [Unreleased]
+
+- Preview and final frames now report the conformed picture bounds instead of including the bars.
+- On a configured Atlas worker, you can track a region with SAM 2.1, correct it and export the reviewed matte separately from the picture.
+
+### Current checkpoint
+
+[Verification and handoff](evidence/FO-032/continuation.json) covers the application committed as `1fbbc0c`, tested at `5e16f43` plus the recorded delta. The [independent read-only review](evidence/FO-032/s1-closure.json) confirmed the version-frame bounds fix. Its PASS applies only to S1.
+
+- [SAM 2.1 tracking](evidence/FO-022/tracking.json): 120 frames at 24 fps. The job took 19.29 s from queue to success on Atlas. In a separate occlusion test, frames 8–15 stayed empty and frame 16 blocked approval until correction. A 36-frame textured clip triggered edge warnings with zero support in the conformed bars. Human review is pending. These are tracking results, not generation latency.
+- `BATON_TEST_SAM=1 ./run check`: 35 passed, including a trimmed, graded parent, bidirectional propagation, receipt recovery, stale authorization and late cancellation. Chromium and Firefox completed the grade workflow. Chromium also verified lasso coordinates at 1× and 2× and persisted SAM reviews after restart.
+- The Canix evaluation lease cleared. The Harbor runtime built and saw the GPU. `requireFile` still needs the registered Free 21.1.2 Linux ZIP. The two OTIO fixtures passed SDK and sample checks only.
+
+## Earlier local checks
 
 Linux x86-64, AMD Navi 31 (25,753,026,560 bytes reported VRAM; not a model qualification), CPU media processing. Python 3.13.14, PostgreSQL 19.0, Node 24.22.3, Vite 7.3.8, OTIO 0.18.1, GPL FFmpeg/ffprobe `n8.0.1-48-g0592be14ff-20260116`. Exact dependencies in `uv.lock` and `web/package-lock.json`. Synthetic inputs only. [Fixture and generator hashes](evidence/FO-032/fixtures.sha256). UI decisions labeled `owner` in these records came from Playwright, not a human quality panel.
 
@@ -31,7 +44,7 @@ Resumed at `82bd966f481a7e167e3c44f126434d7c71e1265dc38e8813aa3e6068f23fac57`. R
 
 ## Release decision and next step
 
-16 local cases passed; 16 remain blocked. No failed benchmark was replaced by a synthetic success.
+The [live ledger](evidence/gates.json) has 32 required cases: 16 passed, 16 blocked, none failed or unrun. No failed benchmark was replaced by a synthetic success.
 
 | Promise | Result and missing evidence |
 |---|---|
@@ -42,4 +55,4 @@ Resumed at `82bd966f481a7e167e3c44f126434d7c71e1265dc38e8813aa3e6068f23fac57`. R
 
 G03, G10, G15–17, G19, G21, G23, G26, G31 and G32 also need real adapter, recovery, workflow or deployment evidence. See [the external protocol](evidence/FO-032/external-protocol.md) for fixtures, measurements, scoring and acceptance limits.
 
-Next: qualify a separate Wan environment and checkpoint set in an admitted GPU window without interrupting serving workloads. Use only the synthetic controls, offline and at USD 0. For Resolve, obtain the owner's registered Linux ZIP, verify its hash, launch the Canix package and import both OTIO folders. Keep all receipts, including failures. Do not retry unknown submissions or treat this pilot as a release.
+Next: stage and verify the eight `wan/` entries in [weights.sha256](evidence/FO-002/weights.sha256), prepare a separate pinned Wan runtime and obtain an admitted GPU window. Test the actual attention and VAE paths before a complete diagnostic on the synthetic controls, offline at USD 0. For Resolve, obtain the owner's registered [Linux ZIP](https://www.blackmagicdesign.com/support/download/8b9041dd175d4245b5a19a03a7700e77/Linux), verify its recursive hash and follow the [import and relocation procedure](evidence/FO-032/external-protocol.md#d--resolve-g25-g29).
