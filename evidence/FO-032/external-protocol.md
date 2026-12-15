@@ -26,6 +26,14 @@ Archive individual forms and randomization, then unblind to a JSON array of `Rat
 
 Use the [offline panel tool](../../baton/panel.py) with the pilot's pinned tools and scratch directory. Keep all paths private. `schema` prints the input and completed-form schemas.
 
+Before generation, put each sequence in its own folder under `intake/`. Use at least three folders. Each needs:
+
+- `original.mp4`: the upright, tagged Rec.709 assembly. Use 8-bit 4:2:0 H.264 (Baseline, Main or High) for every playback file, including later comparisons.
+- `unreal.*`, `blender.*`, `live.*`: one distinct source file each. Include one `rights.*` record covering the sources and references.
+- One to three canonical RGB16 PNG references named `look-*.png` and a neutral `brief.json` with four text fields: `palette`, `texture`, `lighting`, `preserve`.
+
+Run `.venv/bin/python -m baton.panel freeze intake frozen` before generating any comparisons. It checks original playback, copies the inputs by SHA-256 and prints the hash of `frozen/study.json`. In the commands below, use `frozen/study.json` for `study.json` and `frozen/vault` for `vault`.
+
 ```sh
 .venv/bin/python -m baton.panel schema
 .venv/bin/python -m baton.panel prepare study.json takes.json vault handoff
@@ -33,8 +41,8 @@ Use the [offline panel tool](../../baton/panel.py) with the pilot's pinned tools
 .venv/bin/python -m baton.qualification cohesion results/ratings.json
 ```
 
-1. Before generation, freeze `study.json`. Put each file under `vault/` named by its lowercase SHA-256, without an extension. Each sequence identifies the original assembly, three distinct sources, a clearance record covering sources and references, canonical RGB16 PNG references and a neutral brief. Check the rights and contents yourself. The tool verifies bytes, not licensing or source provenance.
-2. Record the exact file hash of `study.json` as `study_sha` in `takes.json`. Include every attempt's playback file, original hash, distinct model/settings receipt and cost in USD micros. Archive failures without movies separately. Prepare matched, upright, tagged Rec.709 H.264 movies. Check for burned-in names. The tool removes audio, chapters, metadata and H.264 SEI, then checks geometry, interpretation and frame times. Keep source files unchanged.
+1. Check the rights and contents yourself. The tool verifies bytes, not licensing or source provenance. Keep the frozen `study.json` and `vault/` private.
+2. Record the printed hash as `study_sha` in `takes.json`. Include every attempt's playback file, original hash, distinct model/settings receipt and cost in USD micros. Name each added file in the vault by its lowercase SHA-256 without an extension. Archive failures without movies separately. Check for burned-in names. `prepare` removes audio, chapters, metadata and H.264 SEI, then checks geometry, interpretation and frame times. Keep source files unchanged.
 3. Use a new handoff directory. Keep `private/` and the reviewer roster away from reviewers. With authorization, give each independent reviewer only one different ZIP from `packets/`. Follow `playlist.json` in order. Collect only the five completed packet JSON files in `returns/`, retaining names, bindings and answer order. Use zero-based frame numbers for defects.
 4. `collect` checks all five forms against the frozen inputs and label key. It archives the original forms, including defect logs, before writing individual ratings and `summary.json` in a new results directory. Each `candidate:<receipt hash>` is scored separately. A declaration cannot verify a person's independence. No score updates the release ledger.
 

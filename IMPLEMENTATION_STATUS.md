@@ -16,8 +16,8 @@ Worktree `feature/finishing-workspace`. Baseline `0acc37453d01a5715731ce8f8903a6
 - Drop media into a project to review the import settings. On Wayland, press Ctrl+O to open the import sheet and again to choose files. Escape discards the selection before upload.
 - Preview and final frames now report the conformed picture bounds instead of including the bars.
 - On a configured Atlas worker, you can track a region with SAM 2.1, correct it and export the reviewed matte separately from the picture.
-- The [offline review tool](evidence/FO-032/external-protocol.md#c--blind-style-review-g28) prepares five blinded packets, checks returned forms and reports each candidate alongside its original.
-- The [offline Wan diagnostic](evidence/FO-002/qualification.md#nine-frame-cpu-diagnostic--2026-12-15) checks a short generated clip against the original and a graded parent. It does not enable generation in Baton.
+- The [offline review tool](evidence/FO-032/external-protocol.md#c--blind-style-review-g28) freezes the source material and brief before generation, prepares five blinded packets, checks returned forms and reports each candidate alongside its original.
+- The [offline Wan diagnostic](evidence/FO-002/qualification.md#nine-frame-cpu-diagnostic--2026-12-15) now writes MP4 and WebM playback copies. It checks a short generated clip against the original and a graded parent. It does not enable generation in Baton.
 
 ### Pre-migration checkpoint
 

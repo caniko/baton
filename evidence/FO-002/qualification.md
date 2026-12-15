@@ -66,7 +66,11 @@ The worker ran offline on Atlas with six CPU threads and no GPU devices. AMC adm
 - Raw generation changed 8,827,701 sRGB8 channel samples outside the binary mask. The project clock maps those nine frames to `[0,14)` at 24 fps by holding samples. For each project frame, the compositor used that frame's RGB16 parent and project-rate SAM mask. No resize or audio.
 - Across 56 stored RGB16 frames, all 63,212,862 zero-alpha channel samples matched their immediate parent exactly. Cases: zero mask, binary mask, dilation 1 with feather 3, and the same feathered patch over a parent graded at +0.25 exposure. The last case reused the patch, not a second model run. Equality applies before delivery encoding.
 
-The private outputs are `$R/cpu-nine/generated.mp4` and `$R/diagnostic-review/composite.mp4`. In `$R/diagnostic-review/contact.png`, columns show the parent, raw generation and feathered composite at project frames 0, 6 and 12. To check the saved generation again, use a new output directory:
+For playback, open `$R/playback/generated-preview.mp4` (H.264) or `$R/playback/generated-preview.webm` (VP9). Both use 8-bit 4:2:0 and contain the same nine generated frames at 16 fps. Turn on repeat: the clip lasts 0.5625 seconds. Chromium played all nine frames and sought to 0.25 seconds in both copies.
+
+Keep `$R/cpu-nine/generated.mp4` for byte comparisons. Its lossless RGB H.264 profile does not play in every viewer. The masked result is `$R/diagnostic-review/composite.mp4`. In `$R/diagnostic-review/contact.png`, columns show the parent, raw generation and feathered composite at project frames 0, 6 and 12.
+
+To recheck the saved generation without running inference, use a new output directory. The command writes both playback copies and their hashes in `qc.json` alongside the composite checks:
 
 ```sh
 PYTHONPATH="$PWD" .venv/bin/python evidence/FO-002/wan_qc.py "$Q" "$R/cpu-nine" "$R/recheck"
