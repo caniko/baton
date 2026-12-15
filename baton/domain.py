@@ -5,6 +5,7 @@ from time import time
 from . import db
 from .clock import duration, windows
 from .codec import BUILD, preview_size
+from .sam import tracker_profile
 from .store import Problem, digest, require, uid
 
 TARIFF = "local-no-external-spend-v1"
@@ -19,7 +20,7 @@ PROFILE = {
     "delivery": "prores-hq-pcm24+h264-aac-v1",
 }
 BLOCKED = {
-    "localized_edit": "SAM 2.1 tracking and Wan VACE masked video are not qualified.",
+    "localized_edit": "Wan VACE masked video is not qualified. Tracking supplies a matte only.",
     "global_restyle": "No qualified worker consumes depth, edges and all pinned references.",
 }
 
@@ -126,6 +127,7 @@ def edit(s, x):
                 b is not None and 0 <= a < b <= s["sources"][sh["source"]]["count"],
                 "Invalid source range",
             )
+            sh.pop("mask", None)
             sh.update(new_shot(sh["source"], a, b))
             sh["id"] = key
         else:
@@ -173,7 +175,18 @@ def annotate(s, key, x):
         len({a["frame"] for a in x["anchors"]}) == len(x["anchors"]),
         "Only one correction per frame",
     )
-    left, top, width, height = s["sources"][sh["source"]]["rect"]
+    parent = x["parent"]
+    if parent:
+        v = get(s["versions"], parent)
+        require(
+            v["revision"] == sh["revision"] and not v["canceled"],
+            "Parent pixels belong to a different shot",
+            "approval_stale",
+            409,
+        )
+    src = s["sources"][sh["source"]]
+    asset = s["versions"][parent] if parent else src
+    left, top, width, height = asset.get("rect", src["rect"])
     w, h = s["size"]
     for a in x["anchors"]:
         require(x["start"] <= a["frame"] < x["end"], "Correction outside note")
@@ -185,15 +198,6 @@ def annotate(s, key, x):
             "Draw inside the picture, not the bars",
         )
         polygon(a["points"], s["size"])
-    parent = x["parent"]
-    if parent:
-        v = get(s["versions"], parent)
-        require(
-            v["revision"] == sh["revision"] and not v["canceled"],
-            "Parent pixels belong to a different shot",
-            "approval_stale",
-            409,
-        )
     if x["reference"]:
         require(get(s["assets"], x["reference"])["kind"] == "reference", "Choose a reference still")
     lut = x["grade"]["lut"]
@@ -205,14 +209,25 @@ def annotate(s, key, x):
         shot=key,
         revision=sh["revision"],
         assets=assets,
-        parent_sha=s["versions"][parent]["canonical"]
-        if parent
-        else s["sources"][sh["source"]]["canonical"],
+        parent_sha=asset["canonical"],
     )
     s["notes"][item["id"]] = item
     sh["note"] = item["id"]
+    sh.pop("mask", None)
     invalidate(sh)
     return item["id"]
+
+
+def current_mask(s, sh):
+    if "mask" in sh:
+        return get(s["masks"], sh["mask"])
+    # Before tracking, an annotation had at most one authored matte.
+    return next((m for m in s["masks"].values() if m["note"] == sh["note"]), None)
+
+
+def mask_review(s, m):
+    if m:
+        return next((r for r in reversed(s["reviews"]) if r.get("mask") == m["id"]), None)
 
 
 def binding(s, sh):
@@ -222,9 +237,19 @@ def binding(s, sh):
         if note and note["primitive"] == "global_restyle" and s["looks"]
         else None
     )
-    return digest(
-        [sh["revision"], note["sha"] if note else None, look_sha, s["size"], s["rate"], PROFILE]
-    )
+    inputs = [
+        sh["revision"],
+        note["sha"] if note else None,
+        look_sha,
+        s["size"],
+        s["rate"],
+        PROFILE,
+    ]
+    if note and note["primitive"] == "localized_edit":
+        mask = current_mask(s, sh)
+        if mask:
+            inputs.extend([mask["sha"], mask_review(s, mask)])
+    return digest(inputs)
 
 
 def candidate(s, x, stage):
@@ -314,10 +339,7 @@ def blockers(s, n):
     elif primitive == "localized_edit":
         if not n["anchors"]:
             yield "Draw a region on an exact frame."
-        mask = next((m for m in s["masks"].values() if m["note"] == n["id"]), None)
-        review = next(
-            (r for r in reversed(s["reviews"]) if mask and r.get("mask") == mask["id"]), None
-        )
+        review = mask_review(s, current_mask(s, shot(s, n["shot"], False)))
         if not review or not review["accept"]:
             yield "No reviewed temporal support for this parent."
     elif primitive == "global_restyle":
@@ -327,6 +349,51 @@ def blockers(s, n):
             yield "Pin a Look Bible first."
     if primitive in BLOCKED:
         yield BLOCKED[primitive]
+
+
+def tracking_plan(s, annotation, mask_id, support_sha):
+    n = get(s["notes"], annotation)
+    sh = shot(s, n["shot"])
+    mask = current_mask(s, sh)
+    require(
+        n["primitive"] == "localized_edit" and n["anchors"],
+        "Draw a local region first",
+        "mask_unreviewed",
+    )
+    require(
+        sh["note"] == annotation
+        and mask
+        and mask["id"] == mask_id
+        and mask["support_sha"] == support_sha,
+        "Matte or annotation changed",
+        "approval_stale",
+        409,
+    )
+    profile = tracker_profile()
+    w, h = s["size"]
+    require(
+        n["end"] - n["start"] <= profile["max_frames"] and w * h <= profile["max_pixels"],
+        "Track at most 120 frames on a canvas up to 2,073,600 pixels",
+        "unsupported_controls",
+    )
+    src = s["sources"][sh["source"]]
+    parent = s["versions"][n["parent"]] if n["parent"] else src
+    op = dict(
+        id=uid(),
+        helper_kind="tracking",
+        primitive=n["primitive"],
+        shot=sh["id"],
+        revision=sh["revision"],
+        binding=binding(s, sh),
+        note=n,
+        parent=n["parent"],
+        source=sh["source"],
+        range=[sh["start"], sh["end"]],
+        rect=parent.get("rect", src["rect"]),
+        previous=mask_id,
+        blockers=[],
+    )
+    return _quote(s, "tracking", [op], [], profile)
 
 
 def plan(s, stage, targets):
@@ -355,14 +422,8 @@ def plan(s, stage, targets):
         if primitive in BLOCKED:
             extra.update(windows=windows(n["start"], n["end"], extent(sh), s["rate"]), native=None)
         if primitive == "localized_edit":
-            mask = next((m for m in s["masks"].values() if m["note"] == n["id"]), None)
-            extra.update(
-                mask=mask,
-                review=next(
-                    (r for r in reversed(s["reviews"]) if mask and r.get("mask") == mask["id"]),
-                    None,
-                ),
-            )
+            mask = current_mask(s, sh)
+            extra.update(mask=mask, review=mask_review(s, mask))
         if primitive == "global_restyle":
             extra.update(controls=["depth", "edge"], look=s["looks"][-1] if s["looks"] else None)
         operations.append(
@@ -382,6 +443,10 @@ def plan(s, stage, targets):
             )
         )
     require(operations, "No unlocked shots", "locked_shot", 409)
+    return _quote(s, stage, operations, excluded, PROFILE)
+
+
+def _quote(s, stage, operations, excluded, profile):
     blocked = any(op["blockers"] for op in operations)
     quote_id = uid()
     plan = record(
@@ -389,7 +454,7 @@ def plan(s, stage, targets):
         operations=operations,
         excluded=excluded,
         timeline=snapshot(s),
-        profile=PROFILE,
+        profile=profile,
         view=preview_size(s["size"]) if stage == "preview" else s["size"],
         quote_id=quote_id,
         blocked=blocked,
@@ -406,7 +471,12 @@ def plan(s, stage, targets):
         high=cost,
         upper=cost,
         eta=None,
-        lines=[dict(operation=op["id"], upper=cost, attempts=1) for op in operations],
+        lines=[
+            dict(helper_id=op["id"], upper=cost, attempts=1)
+            if stage == "tracking"
+            else dict(operation=op["id"], upper=cost, attempts=1)
+            for op in operations
+        ],
     )
     s["plans"][plan["id"]] = {"plan": plan, "quote": quote}
     return plan["id"]
@@ -415,8 +485,9 @@ def plan(s, stage, targets):
 def authorize(c, s, key, x):
     bundle = get(s["plans"], key)
     p, q = bundle["plan"], bundle["quote"]
+    tracking = p["stage"] == "tracking"
     require(
-        not p["blocked"] and p["profile"] == PROFILE,
+        not p["blocked"] and p["profile"] == (tracker_profile() if tracking else PROFILE),
         "This recipe is not qualified",
         "adapter_unqualified",
         409,
@@ -438,11 +509,21 @@ def authorize(c, s, key, x):
     for op in p["operations"]:
         sh = shot(s, op["shot"])
         require(
-            op["primitive"] == "deterministic" and binding(s, sh) == op["binding"],
+            op["primitive"] == ("localized_edit" if tracking else "deterministic")
+            and binding(s, sh) == op["binding"],
             "Inputs changed",
             "approval_stale",
             409,
         )
+        if tracking:
+            running = db.sql(
+                c,
+                """SELECT 1 FROM jobs WHERE project=:p AND kind='tracking'
+                   AND request->>'shot'=:shot AND bucket!='closed' LIMIT 1""",
+                p=s["id"],
+                shot=sh["id"],
+            ).first()
+            require(not running, "Tracking already in progress", "revision_conflict", 409)
         if p["stage"] == "final":
             require(
                 sh["preview"] == op["preview"] and accepted(s, op["preview"]) == op["acceptance"],
@@ -455,10 +536,22 @@ def authorize(c, s, key, x):
                 c,
                 s["id"],
                 p["stage"],
-                dict(plan=key, operation=op["id"], shot=sh["id"], sha=p["sha"]),
+                dict(
+                    plan=key,
+                    shot=sh["id"],
+                    sha=p["sha"],
+                    **(
+                        {"helper_id": op["id"], "helper_kind": "tracking"}
+                        if tracking
+                        else {"operation": op["id"]}
+                    ),
+                ),
             )
         )
-    s["authorizations"][key] = record(**x, jobs=jobs, owner="owner")
+    scope = (
+        dict(scope="tracking", helper_ids=[op["id"] for op in p["operations"]]) if tracking else {}
+    )
+    s["authorizations"][key] = record(**x, jobs=jobs, owner="owner", **scope)
     return jobs
 
 

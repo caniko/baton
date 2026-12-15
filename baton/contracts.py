@@ -150,6 +150,11 @@ class Reviews(Command):
     decisions: list[Decision] = Field(min_length=1, max_length=256)
 
 
+class TrackingPlanRequest(Command):
+    mask: ID
+    support_sha: Hash
+
+
 class MaskReview(Command):
     support_sha: Hash
     accept: bool
@@ -175,3 +180,7 @@ class Receipt(BaseModel):
     job_ids: list[str]
     event_cursor: int
     conflicts: dict[str, str] = {}
+
+
+class TrackingPlanResponse(Receipt):
+    helper_id: ID

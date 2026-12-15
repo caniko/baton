@@ -10,6 +10,7 @@ export type Shot = {
   end: number;
   locked: boolean;
   note: string | null;
+  mask?: string;
   selection: string | null;
   preview: string | null;
 };
@@ -23,6 +24,7 @@ export type Take = {
   plan: string;
   preview: string | null;
   parent: string | null;
+  rect?: number[];
   view: number[];
   canceled: boolean;
   created: string;
@@ -63,6 +65,10 @@ type Mask = {
   note: string;
   support_sha: string;
   missing: number;
+  tracking?: string;
+  alerts?: Record<string, string[]>;
+  blocked?: number[];
+  overlays?: Record<string, string>;
   anchors: Record<string, { overlay: string }>;
 };
 export type Project = DTO["Project"] & {

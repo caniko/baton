@@ -12,8 +12,9 @@ from .clock import duration
 from .codec import install
 from .export import bundle
 from .masks import inspect
-from .media import detect, frame_keys, ingest, render
-from .store import SCRATCH, Problem, digest, require, sha, uid
+from .media import detect, frame_keys, frames, ingest, render, space
+from .sam import propagate, tracker_profile
+from .store import SCRATCH, Problem, digest, require, sha, uid, verified
 
 
 def heartbeat(attempt, stop):
@@ -40,6 +41,83 @@ def progress(attempt, stage):
         db.transition(c, j, "running_local", stage=stage)
 
 
+def _tracking_inputs(s, j):
+    x = j["request"]
+    plan = s["plans"][x["plan"]]["plan"]
+    (op,) = plan["operations"]
+    sh = domain.shot(s, x["shot"])
+    require(
+        plan["stage"] == "tracking"
+        and plan["sha"] == x["sha"]
+        and op["id"] == x["helper_id"]
+        and j["id"] in s["authorizations"][plan["id"]]["jobs"]
+        and domain.binding(s, sh) == op["binding"]
+        and tracker_profile() == plan["profile"],
+        "Tracking inputs changed",
+        "approval_stale",
+        409,
+    )
+    return plan, op, sh
+
+
+def _track(s, j, tmp, stage):
+    plan, op, sh = _tracking_inputs(s, j)
+    if j["result"]:
+        stage("recover tracked matte")
+        result = j["result"]
+        manifest = json.loads(verified(result["support_sha"]).read_bytes())
+        require(
+            result["tracking"] == plan["id"] and manifest["tracking"]["job"] == j["id"],
+            "Tracking receipt mismatch",
+            "output_invalid",
+        )
+        for key in (
+            set(manifest["frames"])
+            | set(manifest["candidates"].values())
+            | set(result["overlays"].values())
+        ):
+            verified(key)
+        return result
+    note = op["note"]
+    parent = s["versions"][op["parent"]] if op["parent"] else s["sources"][op["source"]]
+    require(parent["canonical"] == note["parent_sha"], "Parent changed", "approval_stale")
+    offset = 0 if op["parent"] else sh["start"]
+    first, end = offset + note["start"], offset + note["end"]
+    keys = frame_keys(parent)[first:end]
+    require(len(keys) == end - first, "Incomplete parent", "output_invalid")
+    space(s["size"], len(keys))
+
+    def check():
+        with db.engine.begin() as c:
+            row = db.locked(c, j["id"], j["project"])
+            require(db.owns(row, j) and not row["canceled"], "Stopped", "revision_conflict", 409)
+
+    planes, receipt = propagate(tmp, plan["profile"], note, s["size"], frames(keys), stage, check)
+    result = inspect(
+        note,
+        s["size"],
+        domain.extent(sh),
+        op["rect"],
+        tracked=planes,
+        tracking=dict(
+            plan=plan["id"],
+            job=j["id"],
+            fence=j["fence"],
+            profile=plan["profile"],
+            rate=s["rate"],
+            parent_frames=[first, end],
+            canonical_sha256=keys,
+            receipt=receipt,
+        ),
+    )
+    # Persist the completed output under the live fence before advancing the project pointer.
+    with db.engine.begin() as c:
+        row = db.locked(c, j["id"], j["project"])
+        require(db.owns(row, j) and not row["canceled"], "Stopped", "revision_conflict", 409)
+        db.transition(c, row, "running_local", stage="tracked matte ready", result=result)
+    return result
+
+
 def execute(j, tmp):
     x = j["request"]
     require(digest(x) == j["fingerprint"], "Job checksum mismatch", "output_invalid")
@@ -63,7 +141,14 @@ def execute(j, tmp):
         return ingest(x, s, tmp, stage)
     if j["kind"] == "inspect_mask":
         stage("inspect authored anchors")
-        return inspect(s["notes"][x["note"]], s["size"], x["count"])
+        note = s["notes"][x["note"]]
+        sh = domain.shot(s, x["shot"])
+        require(sh["note"] == note["id"], "Annotation changed", "approval_stale", 409)
+        src = s["sources"][sh["source"]]
+        parent = s["versions"][note["parent"]] if note["parent"] else src
+        return inspect(note, s["size"], x["count"], parent.get("rect", src["rect"]))
+    if j["kind"] == "tracking":
+        return _track(s, j, tmp, stage)
     if j["kind"] == "detect":
         stage("detect cuts")
         return {key: detect(frame_keys(s["sources"][key])) for key in x["sources"]}
@@ -98,10 +183,17 @@ def promote(attempt, result=None, error=None):
             elif kind == "detect":
                 for key, marks in result.items():
                     s["sources"][key]["cuts"] = marks
-            elif kind == "inspect_mask":
+            elif kind in ("inspect_mask", "tracking"):
+                sh = domain.shot(s, result["shot"])
+                require(sh["note"] == result["note"], "Annotation changed", "approval_stale", 409)
+                if kind == "tracking":
+                    _tracking_inputs(s, j)
+                sh["mask"] = result["id"]
+                if sh["selection"] != "original":
+                    domain.invalidate(sh)
                 s["masks"][result["id"]] = result
-                for a in result["anchors"].values():
-                    s["artifacts"][a["overlay"]] = "image/png"
+                for key in result["overlays"].values():
+                    s["artifacts"][key] = "image/png"
             elif kind == "export":
                 s["exports"].append(
                     dict(

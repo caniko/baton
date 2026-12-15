@@ -46,8 +46,8 @@ def inspect(browser, dpr, zoom, side):
     page.get_by_title("Previous frame").click()
     page.get_by_alt_text("Frame 3", exact=True).wait_for()
     expect(page.get_by_role("alert")).to_have_count(0)
-    # Keep target points on integral CSS pixels at both zoom levels.
-    rect = layer.bounding_box()
+    # Clearing the alert resizes the stage before ResizeObserver updates the canvas.
+    rect = page.locator(".stage").bounding_box()
     page.set_viewport_size({"width": 1440, "height": 900 + side - round(rect["height"])})
     if zoom == 2:
         click("2×")

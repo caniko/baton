@@ -542,7 +542,11 @@ def test_G07_G09_G10_G17_matte_archive(isolated):
         )
 
     assert review(partial, 409)["code"] == "mask_unreviewed"
+    tracking = f"annotations/{partial['note']}/tracking-plans"
+    request = dict(mask=partial["id"], support_sha=partial["support_sha"])
+    assert w.send(tracking, {**request, "support_sha": "0" * 64}, 409)["code"] == "approval_stale"
     bound = w.send(route, {**note, "end": 1})["resource_id"]
+    assert w.send(tracking, request, 409)["code"] == "approval_stale"
     w.work()
     assert review(partial, 409)["code"] == "approval_stale"
     complete = next(m for m in w.read()["masks"].values() if m["note"] == bound)
@@ -571,6 +575,131 @@ def test_G07_G09_G10_G17_matte_archive(isolated):
         "G07/G10 two shots at 3; missing and stale support refused, accepted support",
         complete["support_sha"],
     )
+
+
+def test_G10_support_at_boundaries():
+    from baton.masks import inspect
+
+    note = dict(
+        id=uid(),
+        sha=uid(),
+        shot=uid(),
+        parent_sha=uid(),
+        start=1,
+        end=7,
+        anchors=[dict(frame=1)],
+        dilation=2,
+        feather=3,
+    )
+    planes = np.zeros((6, 90, 160), np.uint8)
+    planes[[0, 2, 4], :28, :12] = 1
+    planes[3, 60:, 140:] = 1
+    planes[5] = 1
+    tracking = dict(plan=uid(), profile=dict(max_area_ratio=3, max_centroid_shift=0.25))
+    result = inspect(note, [160, 90], 8, [0, 15, 160, 60], tracked=planes, tracking=tracking)
+    manifest = json.loads(verified(result["support_sha"]).read_bytes())
+    frames = [cv2.imread(str(verified(k)), cv2.IMREAD_UNCHANGED) for k in manifest["frames"]]
+    assert not any(frames[i].any() for i in [0, 2, 7])
+    assert all(not a[:15].any() and not a[75:].any() for a in frames)
+    # The outer Gaussian tap reaches past the two-pixel dilation at the picture edge.
+    assert 0 < frames[1][15, 0] < frames[1][16, 0] == 65535
+    assert 0 < frames[1][16, 14] < 65535
+    assert "edge" in result["alerts"]["1"] and "absent" in result["alerts"]["2"]
+    assert "reappeared" in result["alerts"]["3"] and "position jump" in result["alerts"]["4"]
+    assert "whole picture" in result["alerts"]["6"] and result["blocked"] == [3, 4, 5, 6]
+
+
+@pytest.mark.skipif(os.getenv("BATON_TEST_SAM") != "1", reason="requires admitted Atlas SAM")
+def test_G10_G22_tracking_recovery(isolated, worker_root):
+    w = Workspace((160, 120))
+    w.send(w.route + "/demo")
+    w.work()
+    sid = w.read()["shots"][0]["id"]
+    strip = w.route + "/timeline-revisions"
+    w.send(strip, dict(action="trim", target=sid, start=2, end=14))
+    route = f"shots/{sid}/annotations"
+    w.send(
+        route,
+        dict(
+            text="Lift",
+            primitive="deterministic",
+            start=0,
+            anchor=0,
+            end=12,
+            grade=dict(exposure=0.5),
+        ),
+    )
+    w.run(w.plan([sid]))
+    w.work()
+    (parent,) = w.read()["versions"].values()
+    points = [dict(x=x / 160, y=y / 120) for x, y in [(14, 42), (50, 42), (50, 78), (14, 78)]]
+    note = dict(
+        text="Track the disk",
+        primitive="localized_edit",
+        parent=parent["id"],
+        start=1,
+        end=9,
+        anchor=4,
+        anchors=[dict(frame=4, points=points)],
+        dilation=2,
+        feather=3,
+    )
+    annotation = w.send(route, note)["resource_id"]
+    w.work()
+    (manual,) = w.read()["masks"].values()
+
+    def prepare(m):
+        receipt = w.send(
+            f"annotations/{annotation}/tracking-plans",
+            dict(mask=m["id"], support_sha=m["support_sha"]),
+        )
+        return w.read()["plans"][receipt["resource_id"]]
+
+    plan = prepare(manual)
+    other = prepare(manual)
+    w.run(plan)
+    w.run(plan, 409)
+    assert w.run(other, 409)["code"] == "revision_conflict"
+    first = db.claim("initial")
+    result = worker.execute(first, worker_root)
+    assert w.read()["shots"][0]["mask"] == manual["id"]
+    # Lose the worker after recording its output but before advancing the active matte.
+    with db.engine.begin() as c:
+        db.sql(c, "UPDATE jobs SET expires=now()-interval '1 minute' WHERE id=:j", j=first["id"])
+    second = db.claim("recovery")
+    assert not worker.promote(first, result)
+    recovered = worker.execute(second, worker_root)
+    assert recovered == result and worker.promote(second, recovered)
+    assert w.run(other, 409)["code"] == "approval_stale"
+    manifest = json.loads(verified(result["support_sha"]).read_bytes())
+    track = manifest["tracking"]
+    keys = json.loads(verified(parent["canonical"]).read_bytes())["frames"]
+    assert track["canonical_sha256"] == keys[1:9] and track["receipt"]["anchors"] == [3]
+    assert manifest["rect"] == [0, 15, 160, 90] and manifest["parent"] == parent["canonical"]
+    assert not result["missing"] and not result["blocked"]
+    for i, key in enumerate(manifest["frames"]):
+        alpha = cv2.imread(str(verified(key)), cv2.IMREAD_UNCHANGED)
+        assert bool(alpha.any()) == (1 <= i < 9)
+        assert not alpha[:15].any() and not alpha[105:].any()
+    with db.engine.connect() as c:
+        charge = db.sql(
+            c, "SELECT amount FROM ledger WHERE job=:j AND kind='settled'", j=first["id"]
+        ).scalar_one()
+        assert charge == 0
+    stale = prepare(result)
+    w.send(f"masks/{result['id']}/reviews", dict(accept=True, support_sha=result["support_sha"]))
+    assert w.run(stale, 409)["code"] == "approval_stale"
+    w.run(prepare(result))
+    attempt = db.claim("canceled")
+    work = worker_root / "second"
+    work.mkdir()
+    late = worker.execute(attempt, work)
+    w.send("jobs/" + attempt["id"] + "/cancel")
+    assert worker.promote(attempt, late)
+    state = w.read()
+    assert state["jobs"][0]["state"] == "canceled" and late["id"] not in state["masks"]
+    assert state["shots"][0]["mask"] == result["id"] and not state["budget"]["reserved"]
+    print("G10 recovered", first["id"], result["support_sha"], "late cancel", attempt["id"])
 
 
 @pytest.fixture

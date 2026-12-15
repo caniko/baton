@@ -129,7 +129,7 @@ function Start({ open }: { open: (id: string) => void }) {
                 <label>
                   Canvas
                   <select value={size} onChange={(e) => resize(e.target.value)}>
-                    {["1920×1080", "1080×1920", "1280×720", "854×480", "1080×1080"].map((x) => (
+                    {["1920×1080", "1080×1920", "1280×720", "854×480", "832×480", "1080×1080"].map((x) => (
                       <option key={x}>{x}</option>
                     ))}
                   </select>
@@ -409,8 +409,9 @@ function PlanView({
   authorized: () => void;
 }) {
   const { plan, quote } = b;
+  const tracking = plan.stage === "tracking";
   return (
-    <Dialog title={plan.stage === "preview" ? "Preview plan" : "Finish accepted"} close={close}>
+    <Dialog title={tracking ? "Tracking plan" : plan.stage === "preview" ? "Preview plan" : "Finish accepted"} close={close}>
       <div className="stack">
         <small>
           Local only · {plan.view.join("×")} → {p.size.join("×")} delivery · {p.rate} fps
@@ -423,7 +424,12 @@ function PlanView({
             <p>
               {o.note.text} · [{o.note.start}, {o.note.end})
             </p>
-            {o.windows ? (
+            {tracking ? (
+              <small>
+                SAM 2.1 Hiera small · Atlas GPU · {o.note.anchors?.length} anchors ·
+                {" "}{o.note.dilation}px dilation · {o.note.feather}px feather
+              </small>
+            ) : o.windows ? (
               <small>
                 {o.windows.length} proposed windows · {o.controls?.join(" + ") ?? "tracked mask"} ·
                 native size unverified
@@ -449,7 +455,9 @@ function PlanView({
         </p>
         <small>
           Valid until {new Date(quote.expires * 1000).toLocaleTimeString()} ·{" "}
-          {plan.stage === "final"
+          {tracking
+            ? "Up to 90 seconds of GPU time. Inspect the new matte before approval. No picture generation."
+            : plan.stage === "final"
             ? "Reuses approved canonical pixels. Review each new encode."
             : "Creative review only. Finals need separate authorization."}
         </small>
@@ -467,12 +475,12 @@ function PlanView({
                 quote_sha: quote.sha,
                 spend_limit: 0,
               });
-              authorized();
+              if (!tracking) authorized();
               close();
             })
           }
         >
-          {plan.stage === "preview" ? "Run previews" : "Render final candidates"}
+          {tracking ? "Run tracking" : plan.stage === "preview" ? "Run previews" : "Render final candidates"}
         </button>
       </div>
     </Dialog>
@@ -485,17 +493,19 @@ function App() {
     [error, report] = useState(""),
     [busy, message] = useState("");
   const [worker, online] = useState(false);
+  const [tracking, setTracking] = useState(false);
   const latest = useRef(0);
   async function refresh() {
     if (!id) return;
     const ticket = ++latest.current;
     const [p, c] = await Promise.all([
       request<Project>("projects/" + id),
-      request<{ worker: boolean }>("capabilities"),
+      request<{ worker: boolean; tracking: boolean }>("capabilities"),
     ]);
     if (ticket === latest.current) {
       update(p);
       online(c.worker);
+      setTracking(c.tracking);
     }
   }
   useEffect(() => {
@@ -560,6 +570,7 @@ function App() {
         run={run}
         message={message}
         worker={worker}
+        tracking={tracking}
       />
       {(busy || error) && (
         <div className="toast" role="status">
@@ -581,12 +592,14 @@ function Workspace({
   run,
   message,
   worker,
+  tracking,
 }: {
   p: Project;
   exit: () => void;
   run: Run;
   message: (s: string) => void;
   worker: boolean;
+  tracking: boolean;
 }) {
   const [current, focus] = useState(""),
     [selected, select] = useState<string[]>([]),
@@ -605,7 +618,11 @@ function Workspace({
     count = s ? s.end - s.start : 0;
   const index = Math.min(frame, Math.max(0, count - 1));
   const mask =
-    s && !drafts[s.revision] ? Object.values(p.masks).find((m) => m.note === s.note) : undefined;
+    s?.note && !drafts[s.revision]
+      ? s.mask
+        ? p.masks[s.mask]
+        : Object.values(p.masks).find((m) => m.note === s.note)
+      : undefined;
   const maskReview = mask && p.reviews.findLast((r) => r.mask === mask.id);
   const note = s && (drafts[s.revision] ?? (s.note ? fromNote(p.notes[s.note]) : emptyNote(s)));
   const setNote = (n: Note) => draft({ ...drafts, [s.revision]: n });
@@ -743,7 +760,7 @@ function Workspace({
             frame={index}
             seek={seek}
             editing={panel === "Note"}
-            overlay={panel === "Note" ? mask?.anchors[index]?.overlay : undefined}
+            mask={panel === "Note" ? mask : undefined}
           />
         ) : (
           <section className="empty">
@@ -780,8 +797,8 @@ function Workspace({
                   Rec. 709 SDR · 48 kHz stereo
                 </p>
                 <small>
-                  Local pilot · deterministic grades and delivery. Tracking and generation are
-                  unavailable.
+                  Local grades and delivery. {tracking ? "SAM tracking available." : "Manual mattes only."}
+                  {" "}Generation disabled.
                 </small>
               </div>
             ) : panel === "Note" ? (
@@ -834,7 +851,7 @@ function Workspace({
                       }
                     >
                       <option value="deterministic">Deterministic grade</option>
-                      <option value="localized_edit">Localized edit · blocked</option>
+                      <option value="localized_edit">Localized edit · matte only</option>
                       <option value="global_restyle">Global restyle · blocked</option>
                     </select>
                   </label>
@@ -879,7 +896,7 @@ function Workspace({
                   ) : (
                     <small>
                       {note.primitive === "localized_edit"
-                        ? `${note.anchors?.length || 0} anchors · no qualified tracker or masked worker.`
+                        ? `${note.anchors?.length || 0} anchors · ${tracking ? "SAM tracking available" : "manual matte only"}. Generation blocked.`
                         : "Look Bible + depth + edge required. No qualified joint recipe."}
                     </small>
                   )}
@@ -901,12 +918,48 @@ function Workspace({
                       </div>
                       {mask && (
                         <>
+                          {tracking && (
+                            <button
+                              disabled={s.locked || !worker || active.some((j) => j.kind === "tracking")}
+                              onClick={() => run(async () => {
+                                const request: DTO["TrackingPlanRequest"] = {
+                                  mask: mask.id,
+                                  support_sha: mask.support_sha,
+                                };
+                                const r = await act(`annotations/${mask.note}/tracking-plans`, request);
+                                setPlan(r.resource_id);
+                              })}
+                            >
+                              {mask.tracking ? "Track again" : "Plan tracking"}
+                            </button>
+                          )}
                           <small>
-                            Green: anchor · amber: expanded support. {mask.missing} untracked frames.{" "}
+                            {mask.tracking ? "SAM 2.1 · green: tracked" : "Green: anchor"} · amber: expanded support.
+                            {" "}{mask.missing} untracked frames.{" "}
                             {maskReview && (maskReview.accept ? "Accepted" : "Rejected")}
                           </small>
+                          {!!mask.blocked?.length && (
+                            <p role="alert">
+                              Tracking needs a correction near frame {mask.blocked[0]}. Draw on Parent,
+                              save the note and track again.
+                            </p>
+                          )}
+                          {mask.alerts && Object.keys(mask.alerts).length > 0 && (
+                            <label>
+                              Check tracking
+                              <select value="" onChange={(e) => seek(+e.target.value)}>
+                                <option value="">Jump to a flagged frame</option>
+                                {Object.entries(mask.alerts).map(([k, alerts]) => (
+                                  <option key={k} value={k}>Frame {k} · {alerts.join(", ")}</option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
                           <div className="row">
-                            {Object.keys(mask.anchors).map((k) => (
+                            {[...new Set([
+                              ...Object.keys(mask.anchors).map(Number),
+                              ...(mask.tracking ? [note.start, Math.floor((note.start + note.end) / 2), note.end - 1] : []),
+                            ])].sort((a, b) => a - b).map((k) => (
                               <button key={k} onClick={() => seek(+k)}>
                                 Frame {k}
                               </button>
@@ -916,7 +969,7 @@ function Workspace({
                             {[false, true].map((accept) => (
                               <button
                                 key={String(accept)}
-                                disabled={accept && mask.missing > 0}
+                                disabled={s.locked || (accept && (mask.missing > 0 || !!mask.blocked?.length))}
                                 onClick={() =>
                                   run(() =>
                                     act(`masks/${mask.id}/reviews`, {

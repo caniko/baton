@@ -123,7 +123,7 @@ def bundle(s, root, progress):
         upscaled_generation=False,
         mattes=mattes,
         limitations=[
-            "Deterministic only. Reviewed anchor mattes are not applied to the picture.",
+            "Deterministic only. Reviewed mattes are not applied to the picture.",
             "Delivery codecs do not preserve canonical samples exactly.",
         ],
     )

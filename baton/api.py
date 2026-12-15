@@ -17,6 +17,7 @@ from . import db
 from . import domain as d
 from .clock import RATES
 from .pixels import DISPLAY, png, read_png
+from .sam import configured
 from .store import HOME, LIMIT, SCRATCH, Problem, digest, publish, require, sha, uid, verified
 
 PORT = int(os.getenv("BATON_PORT", "8765"))
@@ -91,6 +92,7 @@ def capabilities():
     return dict(
         rates=RATES,
         worker=live,
+        tracking=configured(),
         profile=d.PROFILE,
         unavailable=d.BLOCKED,
         external=False,
@@ -423,15 +425,13 @@ def notes(project_id: str, x: dto.BatchNotes, key: Key, rev: Rev):
     return r
 
 
-@api.post("/annotations/{annotation_id}/tracking-plans")
-def tracking(annotation_id: str, project: str, key: Key):
-    n = d.get(state(project)["notes"], annotation_id)
-    require(
-        n["primitive"] == "localized_edit" and n["anchors"],
-        "Draw a local region first",
-        "mask_unreviewed",
-    )
-    raise Problem(d.BLOCKED["localized_edit"], "adapter_unqualified", 409)
+@api.post("/annotations/{annotation_id}/tracking-plans", response_model=dto.TrackingPlanResponse)
+def tracking(annotation_id: str, project: str, x: dto.TrackingPlanRequest, key: Key, rev: Rev):
+    with db.mutation(key, "tracking/" + annotation_id, x.model_dump(), rev, project) as (_, s, r):
+        if s:
+            r["resource_id"] = d.tracking_plan(s, annotation_id, x.mask, x.support_sha)
+            r["helper_id"] = s["plans"][r["resource_id"]]["plan"]["operations"][0]["id"]
+    return r
 
 
 @api.post("/masks/{mask_id}/reviews", response_model=dto.Receipt)
@@ -441,19 +441,20 @@ def mask(mask_id: str, project: str, x: dto.MaskReview, key: Key, rev: Rev):
             m = d.get(s["masks"], mask_id)
             sh = d.shot(s, m["shot"])
             require(
-                m["support_sha"] == x.support_sha and sh["note"] == m["note"],
+                m["support_sha"] == x.support_sha and d.current_mask(s, sh) == m,
                 "Support changed",
                 "approval_stale",
                 409,
             )
             require(
-                not x.accept or not m["missing"],
-                "Untracked frames cannot be approved",
+                not x.accept or not (m["missing"] or m.get("blocked")),
+                "Correct missing or uncertain frames before approval",
                 "mask_unreviewed",
                 409,
             )
-            s["reviews"].append(d.record(mask=mask_id, **x.model_dump()))
-            d.invalidate(sh)
+            s["reviews"].append(d.record(mask=mask_id, reviewer="owner", **x.model_dump()))
+            if sh["selection"] != "original":
+                d.invalidate(sh)
     return r
 
 

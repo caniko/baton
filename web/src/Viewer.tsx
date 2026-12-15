@@ -21,9 +21,9 @@ type Props = {
   frame: number;
   seek: (n: number) => void;
   editing: boolean;
-  overlay?: string;
+  mask?: Project["masks"][string];
 };
-export function Viewer({ p, s, take, note, setNote, frame, seek, editing, overlay }: Props) {
+export function Viewer({ p, s, take, note, setNote, frame, seek, editing, mask }: Props) {
   const [mode, modeTo] = useState<"original" | "parent" | "candidate" | "wipe">(
     take ? "candidate" : "parent",
   );
@@ -45,6 +45,9 @@ export function Viewer({ p, s, take, note, setNote, frame, seek, editing, overla
   const candidate = mode === "parent" ? p.versions[parent] : mode === "original" ? undefined : take;
   const range = candidate ? 0 : s.start;
   const exact = still(p, s, frame, candidate);
+  const overlay = mask?.overlays?.[frame] ?? mask?.anchors[frame]?.overlay;
+  const [painted, paint] = useState("");
+  const mattePlayback = mode === "parent" && !!mask?.tracking;
   const anchor = editing && mode === "parent" ? note.anchors?.find((a) => a.frame === frame) : undefined;
   const enabled =
     editing &&
@@ -57,7 +60,7 @@ export function Viewer({ p, s, take, note, setNote, frame, seek, editing, overla
     frame < note.end;
   const [w, h] = p.size;
   const scale = Math.min(available[0] / w, available[1] / h) * zoom;
-  const [x, y, cw, ch] = src.rect;
+  const [x, y, cw, ch] = candidate?.rect ?? src.rect;
   const step = (n: number) => {
     play(false);
     seek(Math.min(count - 1, Math.max(0, n)));
@@ -85,7 +88,16 @@ export function Viewer({ p, s, take, note, setNote, frame, seek, editing, overla
   });
   useEffect(() => {
     draw([]);
-  }, [frame, mode, playing]);
+  }, [exact, mode, playing]);
+  // Wait for both exact stills. A video timeupdate cannot identify the decoded frame.
+  useEffect(() => {
+    if (!playing || !mattePlayback || loaded !== exact || (overlay && painted !== overlay)) return;
+    const timer = setTimeout(() => {
+      if (frame + 1 >= note.end) play(false);
+      else seek(frame + 1);
+    }, 125);
+    return () => clearTimeout(timer);
+  }, [playing, mattePlayback, loaded, exact, painted, overlay, frame, note.end, seek]);
   useEffect(() => {
     const layer = canvas.current!,
       ctx = layer.getContext("2d")!;
@@ -154,7 +166,7 @@ export function Viewer({ p, s, take, note, setNote, frame, seek, editing, overla
       </div>
       <div className="stage" ref={stage}>
         <div className="raster" style={{ width: w * scale, height: h * scale }}>
-          {playing ? (
+          {playing && !mattePlayback ? (
             <video
               ref={movie}
               src={media(p, candidate?.artifact ?? src.artifact)}
@@ -186,11 +198,23 @@ export function Viewer({ p, s, take, note, setNote, frame, seek, editing, overla
                   ready(exact);
                   fail("");
                 }}
-                onError={() => fail("Frame unavailable. Reload the shot.")}
+                onError={() => {
+                  play(false);
+                  fail("Frame unavailable. Reload the shot.");
+                }}
                 alt={`Frame ${frame}`}
               />
-              {overlay && mode === "parent" && (
-                <img src={media(p, overlay)} alt="Authored matte and expanded support" />
+              {overlay && loaded === exact && mode === "parent" && (
+                <img
+                  key={overlay}
+                  src={media(p, overlay)}
+                  alt={mask?.tracking ? "Tracked matte and expanded support" : "Authored matte and expanded support"}
+                  onLoad={() => paint(overlay)}
+                  onError={() => {
+                    play(false);
+                    fail("Matte unavailable. Check the stored frames.");
+                  }}
+                />
               )}
               {mode === "wipe" && (
                 <>
@@ -245,7 +269,7 @@ export function Viewer({ p, s, take, note, setNote, frame, seek, editing, overla
             Clear anchor
           </button>
           <small>
-            {enabled ? "Draw inside picture · untracked" : "Pause on Parent inside note range"}
+            {enabled ? (mattePlayback ? "Draw to correct this frame" : "Draw inside picture") : "Pause on Parent inside note range"}
           </small>
         </div>
       )}
@@ -270,7 +294,9 @@ export function Viewer({ p, s, take, note, setNote, frame, seek, editing, overla
             onClick={() => {
               if (playing) pause();
               else {
-                if (frame === count - 1) seek(0);
+                if (mattePlayback) {
+                  if (frame < note.start || frame >= note.end - 1) seek(note.start);
+                } else if (frame === count - 1) seek(0);
                 play(true);
               }
             }}
