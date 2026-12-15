@@ -1,6 +1,6 @@
 # Candidate profiles · 2026-12-15 · disabled
 
-Atlas ran tracking, depth and the [Wan prerequisite probe](#wan-prerequisites--2026-12-15). It has not generated an edit or restyle. The 2026-12-14 tests used public SAM and Depth Small weights. On December 15 the eight public, ungated Wan files also matched the [SHA-256 inventory](weights.sha256). No terms accepted, private data transferred or paid calls.
+Atlas ran tracking, depth, the [Wan prerequisite probe](#wan-prerequisites--2026-12-15) and a [nine-frame CPU diagnostic](#nine-frame-cpu-diagnostic--2026-12-15). The diagnostic generated video outside Baton. No five-second preview, approved edit or global restyle. The 2026-12-14 tests used public SAM and Depth Small weights. On December 15 the eight public, ungated Wan files also matched the [SHA-256 inventory](weights.sha256). No terms accepted, private data transferred or paid calls.
 
 | Candidate | Source and evidence | Missing before enabling |
 |---|---|---|
@@ -55,9 +55,32 @@ The isolated process loaded NumPy 1.26.4, Transformers 4.51.3 and Diffusers 0.33
 - The first FP32 GPU VAE encode failed in `conv3d` requesting 3.86 GiB. The second probe kept FP32 but placed the VAE on the CPU, used four OpenMP threads instead of two and extended the deadline from 90 to 180 seconds. Peak process RSS: 5,668,696 KiB. Both logs retain upstream warnings in `$R/q1.log` and `$R/q1-host-vae.log`.
 - The tokenizer produced eight tokens. The reader returned IDs 0–80 and 2,343,308 white samples. Only frame zero entered both learned VAE branches. Its `[96,1,60,104]` context contained 28,912 white samples. Unpacking the 64 mask channels reproduced the input support exactly. The inactive branch decoded to a finite, nonconstant `[3,1,480,832]` tensor. **No T5 inference, denoising, generated frame, quality measurement or batch benchmark.**
 
-## Blocked: actual generation
+## Nine-frame CPU diagnostic · 2026-12-15
 
-The exclusive Atlas lock was still busy and Hub reported a reconciling claim. No other workload was stopped. The local desktop admission above does not cover a full model run. Obtain an exclusive allocation and measure placement of the BF16 text encoder and transformer before the [nine-frame diagnostic](continuation.json). Recheck temporal VAE memory and bound SDPA workspace for the longer sequence. Keep the profile disabled until the preview, control, approval and licensing checks pass.
+**Q2 passed on CPU only.** [Attempt and hashes](cpu-nine.json) · [run log](wan-cpu.log) · [launcher](wan-cpu.sh) · [model](wan_cpu.py) · [composite checks](wan_qc.py). The [nine-frame diagnostic](continuation.json) used the first nine native samples of the synthetic chart and its SAM mask. The circle turned muted brown with a soft rim. It did not convincingly match the requested matte copper. No human review, application approval or final.
+
+The worker ran offline on Atlas with six CPU threads and no GPU devices. AMC admitted one worker for up to 3,000 s. It ran for 367.547 s, reached its 14 GiB memory limit and used up to 1,643,380,736 bytes of swap. The launcher took about 403 s including staging, hashing and media checks. These are diagnostic timings, not a preview or batch estimate. No Nomad run was needed.
+
+- The reader kept IDs 0–8. Use the encoded 16 fps, not the midpoint estimate of 16.941176. UMT5 encoded both prompts in BF16. The FP32 VAE and mask produced a `[96,3,60,104]` context. Unpacking its mask channels reproduced frames 1, 4 and 7 exactly.
+- The transformer used CPU BF16 autocast with FP32 norms, time layers and output head. All eight guidance evaluations completed in 220.257 s total across four UniPC steps. Guidance 5, shift 3, seed 17, control scale 1. Learned FP32 decode produced nine distinct 832×480 frames. The lossless MP4 decoded byte-for-byte to the saved RGB24.
+- Raw generation changed 8,827,701 sRGB8 channel samples outside the binary mask. The project clock maps those nine frames to `[0,14)` at 24 fps by holding samples. For each project frame, the compositor used that frame's RGB16 parent and project-rate SAM mask. No resize or audio.
+- Across 56 stored RGB16 frames, all 63,212,862 zero-alpha channel samples matched their immediate parent exactly. Cases: zero mask, binary mask, dilation 1 with feather 3, and the same feathered patch over a parent graded at +0.25 exposure. The last case reused the patch, not a second model run. Equality applies before delivery encoding.
+
+The private outputs are `$R/cpu-nine/generated.mp4` and `$R/diagnostic-review/composite.mp4`. In `$R/diagnostic-review/contact.png`, columns show the parent, raw generation and feathered composite at project frames 0, 6 and 12. To check the saved generation again, use a new output directory:
+
+```sh
+PYTHONPATH="$PWD" .venv/bin/python evidence/FO-002/wan_qc.py "$Q" "$R/cpu-nine" "$R/recheck"
+```
+
+For a new attempt, keep the upstream tree intact. Copy `$R/wan/modules/t5.py` to `$R/cpu-t5.py` and replace only `device=torch.cuda.current_device(),` on line 478 with `device='cpu',` to avoid initializing CUDA at import. The launcher verifies both hashes and mounts the copy read-only. Use the same `BATON_HOME`, runtime and inputs as above and a fresh destination:
+
+```sh
+bash evidence/FO-002/wan-cpu.sh "$Q" "$R" "$WORKER_TOML" "$R/new-attempt"
+```
+
+## Blocked: GPU preview and application generation
+
+The exclusive Atlas lock was still busy and Hub reported a reconciling claim. No other workload was stopped. The local desktop admission above does not cover a full GPU run. Obtain an exclusive allocation and verify component placement, temporal VAE memory and SDPA workspace before the 81-frame, 50-step preview. Restore exactly 120 project frames and check the edit, boundaries and motion. Keep the profile disabled until the preview, control, approval and licensing checks pass.
 
 ### Original 2026-12-14 baseline and proposed preview
 
