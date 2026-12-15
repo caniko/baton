@@ -82,6 +82,10 @@ def check_pixels(out, index, parent, patch, alpha):
     )
 
 
+def _rec709(frame):
+    return REC709[frame.astype(np.uint16) * 257]
+
+
 def main(root, run, out):
     for name, digest in HASHES.items():
         require(checksum(TOOLS / name) == digest, f"Unexpected {name} build")
@@ -98,7 +102,7 @@ def main(root, run, out):
     hashes = []
     for index, n in enumerate(crop):
         parent = parent_at(index)
-        patch = REC709[generated[n].astype(np.uint16) * 257]
+        patch = _rec709(generated[n])
         mask = masks[index].astype(np.uint16) * 257
         soft = effective(mask, dilation=1, feather=3)
         require(((soft > 0) & (soft < 65535)).any(), "No fractional support")
@@ -119,12 +123,18 @@ def main(root, run, out):
     (out / "contact.png").write_bytes(png(np.vstack(contact)))
     frames = (read_png(out / "feather" / f"{i:04}.png") for i in range(len(crop)))
     encode(out / "composite.mp4", frames, list(SIZE), "24", len(crop))
+    # Keep the byte-exact RGB master for QC. Most players need 8-bit 4:2:0.
+    previews = (out / "generated-preview.mp4", out / "generated-preview.webm")
+    for path in previews:
+        encode(path, map(_rec709, generated), list(SIZE), "16", NATIVE)
     result = dict(
         sample=sample,
         crop=crop,
         raw_native_exterior_srgb8_changed_samples=raw_changes,
         canonical_rgb16=totals,
-        output_sha256={p.name: checksum(p) for p in (out / "contact.png", out / "composite.mp4")},
+        output_sha256={
+            p.name: checksum(p) for p in (out / "contact.png", out / "composite.mp4", *previews)
+        },
         composite_rgb16_sha256=hashes,
     )
     (out / "qc.json").write_text(json.dumps(result, indent=2) + "\n")
