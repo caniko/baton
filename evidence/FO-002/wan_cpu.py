@@ -27,7 +27,7 @@ from wan_probe import sdpa
 
 PROFILE = WAN_CONFIGS["vace-1.3B"]
 PROMPT = "Change the moving circle to matte copper"
-SHAPE = (16, 3, 60, 104)
+WEIGHTS = Path("/weights")
 
 
 @contextmanager
@@ -73,11 +73,13 @@ def check_runtime():
         print("CPU SDPA", length, "max_abs", (result - expected).abs().max().item())
 
 
-def inputs():
+def inputs(directory, count):
     area = 832 * 480
     reader = VaceVideoProcessor((4, 16, 16), area, area, 16, 16, True, 32760, True)
-    rgb, raw, frames, size, rate = reader.load_video_pair("/chart.mp4", "/mask.mp4")
-    assert frames == list(range(9)) and rgb.shape == raw.shape == (3, 9, 480, 832)
+    rgb, raw, frames, size, rate = reader.load_video_pair(
+        str(directory / "chart.mp4"), str(directory / "mask.mp4")
+    )
+    assert frames == list(range(count)) and rgb.shape == raw.shape == (3, count, 480, 832)
     mask = ((raw[:1] + 1) / 2).clamp(0, 1)
     assert mask[0, 0, 240, 138] == 1 and mask[0, 0, 0, 0] == 0
     print("reader", frames, size, rate, "white per frame", (mask > 0.5).sum((0, 2, 3)).tolist())
@@ -106,66 +108,77 @@ def text():
 
 
 class Conditioning(WanVace):
-    def __init__(self):
+    def __init__(self, weights, device):
         self.vae_stride = PROFILE["vae_stride"]
-        self.vae = WanVAE(vae_pth="/weights/" + PROFILE["vae_checkpoint"], device="cpu")
+        self.vae = WanVAE(vae_pth=str(weights / PROFILE["vae_checkpoint"]), device=device)
 
     def encode(self, rgb, mask):
         z = self.vace_encode_frames([rgb], [None], masks=[mask])
         m = self.vace_encode_masks([mask])
         context = self.vace_latent(z, m)[0]
-        assert context.shape == (96, 3, 60, 104) and torch.isfinite(context).all()
+        count = mask.shape[1]
+        depth = (count + 3) // 4
+        assert context.shape == (96, depth, 60, 104) and torch.isfinite(context).all()
         assert not torch.equal(context[:16], context[16:32])
-        # Inverse of the 8x8 channel packing. Nearest-exact 9 -> 3 selects 1, 4 and 7.
-        recovered = context[32:].reshape(8, 8, 3, 60, 104).permute(2, 3, 0, 4, 1)
-        assert torch.equal(recovered.reshape(1, 3, 480, 832), mask[:, 1::3])
+        # Undo 8x8 channel packing and independently check the nearest-exact frame centers.
+        indices = [(2 * i + 1) * count // (2 * depth) for i in range(depth)]
+        recovered = context[32:].reshape(8, 8, depth, 60, 104).permute(2, 3, 0, 4, 1)
+        assert torch.equal(recovered.reshape(1, depth, 480, 832), mask[:, indices])
         white = (m[0] > 0.5).sum((0, 2, 3)).tolist()
         print("conditioning", list(context.shape), context.dtype, white)
         return context
 
 
-def transformer():
-    config = json.loads(Path("/weights/config.json").read_bytes())
+def transformer(weights, device):
+    config = json.loads((weights / "config.json").read_bytes())
     with torch.device("meta"):
         net = VaceWanModel(**{k: v for k, v in config.items() if not k.startswith("_")}).eval()
-    net.load_state_dict(load_file("/weights/diffusion_pytorch_model.safetensors"), assign=True)
-    # The unregistered RoPE buffer isn't in the state dict. Rebuild on CPU, not meta.
-    net.freqs = torch.cat([model.rope_params(1024, d) for d in (44, 42, 42)], dim=1)
+    net.load_state_dict(load_file(weights / "diffusion_pytorch_model.safetensors"), assign=True)
+    # The unregistered RoPE buffer isn't in the state dict.
+    net.freqs = torch.cat([model.rope_params(1024, d) for d in (44, 42, 42)], dim=1).to(device)
     for layer in net.modules():
         if isinstance(layer, (model.WanLayerNorm, model.WanRMSNorm)):
             layer.float()
-    # Upstream CUDA autocast exclusions do not apply to CPU autocast.
-    for layer in (net.time_embedding, net.time_projection, net.head):
-        layer.forward = torch.autocast("cpu", enabled=False)(layer.forward)
-    assert all(p.device.type == "cpu" for p in net.parameters())
+    if device.type == "cpu":
+        for layer in (net.time_embedding, net.time_projection, net.head):
+            layer.forward = torch.autocast("cpu", enabled=False)(layer.forward)
+    net.to(device)
+    assert all(p.device == device for p in net.parameters())
     print("VACE blocks", len(net.vace_blocks), "base blocks", len(net.blocks))
     return net
 
 
-def denoise(context, texts):
+def denoise(context, texts, weights, steps):
+    device = context.device
+    shape = (16, *context.shape[1:])
     with stage("transformer-load", 120):
-        net = transformer()
+        net = transformer(weights, device)
         scheduler = FlowUniPCMultistepScheduler(
             num_train_timesteps=1000, shift=1, use_dynamic_shifting=False
         )
-        scheduler.set_timesteps(4, device="cpu", shift=3)
-        generator = torch.Generator(device="cpu").manual_seed(17)
-        latent = torch.randn(SHAPE, generator=generator, dtype=torch.float32)
-        assert len(scheduler.timesteps) == 4
+        scheduler.set_timesteps(steps, device=device, shift=3)
+        generator = torch.Generator(device=device).manual_seed(17)
+        latent = torch.randn(shape, generator=generator, dtype=torch.float32, device=device)
+        assert len(scheduler.timesteps) == steps
         print("UniPC", scheduler.timesteps.tolist(), "guidance 5 shift 3 seed 17 scale 1")
     for t in scheduler.timesteps:
         predictions = []
         for branch, embedding in zip(("positive", "negative"), texts, strict=True):
-            with stage(f"t={t.item()}:{branch}"), torch.autocast("cpu", dtype=torch.bfloat16):
+            with (
+                stage(f"t={t.item()}:{branch}"),
+                torch.autocast(
+                    device.type, dtype=torch.bfloat16, cache_enabled=device.type == "cpu"
+                ),
+            ):
                 pred = net(
                     [latent],
                     t=t[None],
                     vace_context=[context],
                     context=[embedding],
-                    seq_len=4680,
+                    seq_len=shape[1] * 30 * 52,
                     vace_context_scale=1.0,
                 )[0]
-                assert pred.shape == SHAPE and torch.isfinite(pred).all()
+                assert pred.shape == shape and torch.isfinite(pred).all()
                 predictions.append(pred)
         positive, negative = predictions
         assert not torch.equal(positive, negative)
@@ -183,17 +196,17 @@ def main():
     torch.manual_seed(17)
     with stage("prerequisites", 60):
         check_runtime()
-        rgb, mask = inputs()
+        rgb, mask = inputs(Path("/"), 9)
     with stage("text"):
         texts = text()
     gc.collect()
     with stage("source-vae", 600):
-        context = Conditioning().encode(rgb, mask)
+        context = Conditioning(WEIGHTS, "cpu").encode(rgb, mask)
     gc.collect()
-    latent = denoise(context, texts)
+    latent = denoise(context, texts, WEIGHTS, steps=4)
     gc.collect()
     with stage("output-vae", 600):
-        decoded = Conditioning().decode_latent([latent], [None])[0]
+        decoded = Conditioning(WEIGHTS, "cpu").decode_latent([latent], [None])[0]
         assert decoded.shape == rgb.shape and decoded.dtype == torch.float32
         assert torch.isfinite(decoded).all() and decoded.std() > 0
         print("decoded", list(decoded.shape), decoded.dtype, decoded.std().item())

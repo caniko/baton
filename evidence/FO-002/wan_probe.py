@@ -49,7 +49,7 @@ def sdpa(q, k, v, *, k_lens=None, window_size=(-1, -1)):
     return out.transpose(1, 2).to(q.dtype)
 
 
-def attention():
+def attention(weights_dir=Path("/weights")):
     from safetensors import safe_open
     from wan.modules import attention, model
 
@@ -74,7 +74,7 @@ def attention():
     freqs = torch.cat([model.rope_params(1024, d) for d in (44, 42, 42)], dim=1).cuda()
     x = torch.randn(1, 1560, 1536, device="cuda")
     layers = {"self_attn": model.WanSelfAttention, "cross_attn": model.WanT2VCrossAttention}
-    with safe_open("/weights/diffusion_pytorch_model.safetensors", framework="pt") as weights:
+    with safe_open(weights_dir / "diffusion_pytorch_model.safetensors", framework="pt") as weights:
         for name, cls in layers.items():
             prefix = f"blocks.0.{name}."
             layer = cls(1536, 12).eval()
