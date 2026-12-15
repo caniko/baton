@@ -95,8 +95,12 @@ pub fn listen(cx: &Context<Room>) {
                         input.unchecked_into::<HtmlInputElement>().set_value("");
                     }
                     update(&view, &app, |room, cx| {
-                        room.set_files(data);
-                        cx.notify()
+                        if event == "drop" {
+                            room.drop_files(data, cx);
+                        } else {
+                            room.set_files(data);
+                            cx.notify()
+                        }
                     });
                 }
                 return;

@@ -41,14 +41,20 @@ def walkthrough(browser):
     monitor = page.locator("#monitor")
     expect(monitor).to_have_accessible_name("Frame 0")
     project_url = base + "/api/v1/projects/" + page.url.split("#")[1]
+    Image.new("RGB", (100, 80), "tan").save(root / "swatch.png")
+    page.locator("canvas").first.drop({"files": root / "swatch.png"})
+    expect(page.get_by_role("button", name="Import 1")).to_be_enabled()
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    assert not page.request.get(project_url).json()["assets"]
     click("Look Bible")
     click("Import")
     expect(page.get_by_label("Import as")).to_have_value("video")
+    expect(page.get_by_role("button", name="Import 0")).to_be_disabled()
     page.keyboard.press("Escape")
     click("Import reference")
     expect(page.get_by_role("button", name="Close", exact=True)).to_be_focused()
     expect(page.get_by_label("Import as")).to_have_value("reference")
-    Image.new("RGB", (100, 80), "tan").save(root / "swatch.png")
     page.locator("input[type=file]").set_input_files(root / "swatch.png")
     expect(page.get_by_role("button", name="Import 1")).to_be_enabled()
     page.keyboard.press("Escape")
@@ -97,14 +103,15 @@ def walkthrough(browser):
     exposure.press("ArrowRight")
     expect(exposure).to_have_value("0.01")
     for w, h in [(390, 844), (1280, 720), (1440, 900)]:
+        previous_width = monitor.bounding_box()["width"]
         page.set_viewport_size(dict(width=w, height=h))
         page.wait_for_function(
-            """w => {
+            """([w, previous]) => {
                 const r = document.querySelector('#monitor').getBoundingClientRect();
-                return r.width > w/2 && r.right <= w && r.height > 100 &&
+                return r.width !== previous && r.width > w/2 && r.right <= w && r.height > 100 &&
                     (w > 780 ? r.width < w - 260 : r.width > w - 30)
             }""",
-            arg=w,
+            arg=[w, previous_width],
         )
         print(browser.browser_type.name, browser.version, w, monitor.bounding_box())
         assert page.evaluate("document.body.scrollWidth<=innerWidth")

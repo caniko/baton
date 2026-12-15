@@ -546,10 +546,28 @@ impl Room {
         })
         .detach();
     }
-    pub fn set_files(&mut self, mut files: Vec<Upload>) {
-        if !matches!(self.sheet, Some(Sheet::Import | Sheet::Reference)) {
+    pub fn drop_files(&mut self, files: Vec<Upload>, cx: &mut Context<Self>) {
+        if self.project.id.is_empty() || files.is_empty() || !self.busy.is_empty() {
             return;
         }
+        if self.sheet.is_none() {
+            self.act(Action::Sheet(Sheet::Import), cx);
+        }
+        self.set_files(files);
+        cx.notify();
+    }
+
+    pub fn set_files(&mut self, mut files: Vec<Upload>) {
+        if !self.busy.is_empty() || !matches!(self.sheet, Some(Sheet::Import | Sheet::Reference)) {
+            return;
+        }
+        #[cfg(target_os = "linux")]
+        if files.iter().any(|path| !path.is_file()) {
+            self.import.files.clear();
+            self.error = "Choose individual media files, not folders or missing paths.".into();
+            return;
+        }
+        self.error.clear();
         files.sort_by_cached_key(|f| platform::details(f).map(|p| p.0).unwrap_or_default());
         self.import.files = files;
     }

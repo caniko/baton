@@ -559,6 +559,17 @@ impl<'a> Ui<'a> {
 impl Room {
     pub fn key_down(&mut self, e: &KeyDownEvent, w: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
+        #[cfg(target_os = "linux")]
+        if k.modifiers.control && k.key == "o" && !self.project.id.is_empty() {
+            use crate::app::Sheet;
+            match self.sheet {
+                None => self.act(Action::Sheet(Sheet::Import), cx),
+                Some(Sheet::Import | Sheet::Reference) => self.act(Action::Pick, cx),
+                _ => return,
+            }
+            cx.stop_propagation();
+            return;
+        }
         if k.key == "tab" {
             if k.modifiers.shift {
                 w.focus_prev(cx)

@@ -30,7 +30,20 @@ impl Render for Room {
             .line_height(px(20.))
             .track_focus(self.controls.root.as_ref().unwrap())
             .on_key_down(cx.listener(Self::key_down));
+        // The modal occludes the workspace hitbox, so only the top layer gets drops.
+        let media_target = |element: Div| {
+            #[cfg(target_os = "linux")]
+            if !self.project.id.is_empty()
+                && matches!(self.sheet, None | Some(Sheet::Import | Sheet::Reference))
+            {
+                return element.on_drop(cx.listener(|room, paths: &ExternalPaths, _, cx| {
+                    room.drop_files(paths.paths().to_vec(), cx);
+                }));
+            }
+            element
+        };
         if self.sheet.is_none() {
+            root = media_target(root);
             root = root.child(ui.notice());
         }
         if self.project.id.is_empty() {
@@ -45,31 +58,31 @@ impl Render for Room {
                 inactive: false,
                 scroll: [None; 2],
             };
+            let overlay = div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(rgba(0x000000a0))
+                .p(px(12.))
+                .occlude();
             root = root.child(
-                div()
-                    .absolute()
-                    .inset_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .bg(rgba(0x000000a0))
-                    .p(px(12.))
-                    .occlude()
-                    .child(
-                        col()
-                            .w_full()
-                            .max_w(px(580.))
-                            .max_h_full()
-                            .rounded(px(9.))
-                            .border_1()
-                            .border_color(rgb(RULE))
-                            .p(px(20.))
-                            .bg(rgb(PANEL))
-                            .id("modal")
-                            .role(Role::Dialog)
-                            .child(ui.notice())
-                            .child(ui.sheet(sheet)),
-                    ),
+                media_target(overlay).child(
+                    col()
+                        .w_full()
+                        .max_w(px(580.))
+                        .max_h_full()
+                        .rounded(px(9.))
+                        .border_1()
+                        .border_color(rgb(RULE))
+                        .p(px(20.))
+                        .bg(rgb(PANEL))
+                        .id("modal")
+                        .role(Role::Dialog)
+                        .child(ui.notice())
+                        .child(ui.sheet(sheet)),
+                ),
             );
         }
         self.controls.finish(window, cx);
@@ -348,7 +361,7 @@ impl Ui<'_> {
                 .child(mono("01   /   MEDIA").text_color(rgb(AMBER)))
                 .child(heading("Start your cut"))
                 .child(sub(
-                    "Choose a video or PNG sequence. Picture and audio stay linked.",
+                    "Drop a video or PNG sequence here. Picture and audio stay linked.",
                 ))
                 .child(
                     row()

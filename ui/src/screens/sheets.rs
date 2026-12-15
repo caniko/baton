@@ -45,7 +45,8 @@ impl Ui<'_> {
                             ("lut".into(), "3D LUT · .cube".into()),
                         ],
                     ))
-                    .child(self.button("Choose files", A::Pick));
+                    .child(self.button("Choose files", A::Pick))
+                    .child(sub("Or drop files here. Review settings before importing."));
                 for file in v.files.iter().take(4) {
                     if let Ok((name, bytes)) = platform::details(file) {
                         content = content.child(mono(format!("{name} · {bytes} B")))
