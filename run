@@ -8,15 +8,25 @@ BATON_HOME="$(realpath "$BATON_HOME")"
 export PATH="$PWD/.venv/bin:$PATH"
 if [[ $(stat -c %u:%a "$BATON_HOME") != "$(id -u):700" ]]; then echo 'BATON_HOME must be private (mode 0700).' >&2; exit 1; fi
 case "${1:-start}" in
-  setup)
+  setup|develop)
+    # libgit2 cannot open our SHA-256 Git repository. Give Nix only the
+    # flake inputs, never the media library, build artifacts or local state.
+    src=$(mktemp -d)
+    trap 'rm -rf -- "$src"' EXIT
+    cp -R --parents flake.nix flake.lock ui/{Cargo.toml,Cargo.lock,Trunk.toml,index.html,src,assets} "$src"
+    if [[ $1 == develop ]]; then
+      shift
+      nix develop --no-update-lock-file "path:$src" "$@"
+      exit
+    fi
     uv sync --frozen --python 3.13
     python -m baton.codec
     python -m baton.api > openapi.json
-    nix build --no-update-lock-file .#baton-web --out-link ui/web
-    nix build --no-update-lock-file .#baton-wayland --out-link ui/native
+    nix build --no-update-lock-file "path:$src#baton-web" --out-link ui/web
+    nix build --no-update-lock-file "path:$src#baton-wayland" --out-link ui/native
     exit ;;
   start|native|backup|restore|check) ;;
-  *) echo 'Usage: ./run [setup|start|native|check|backup DIR|restore DIR]' >&2; exit 2 ;;
+  *) echo 'Usage: ./run [setup|develop|start|native|check|backup DIR|restore DIR]' >&2; exit 2 ;;
 esac
 if [[ ! -x .venv/bin/python ]]; then uv sync --frozen --python 3.13; fi
 if [[ ${1:-start} == start || ${1:-} == native ]]; then
