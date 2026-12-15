@@ -97,7 +97,7 @@ def latency(rows: list[Batch]):
 class Rating(Command):
     sequence_sha: Hash
     reviewer: Text
-    condition: Literal["original", "candidate", "deterministic"]
+    condition: str = Field(pattern=r"^(original|deterministic|candidate(:[0-9a-f]{64})?)$")
     cohesion: int = Field(ge=1, le=5)
     alignment: int = Field(ge=1, le=5)
     preservation: int = Field(ge=1, le=5)
@@ -113,8 +113,12 @@ def cohesion(rows: list[Rating]):
     out = {}
     for seq in sorted(sequences):
         out[seq] = {}
-        for condition in sorted({"original", "candidate"} | {r.condition for r in rows}):
-            scores = [r for r in rows if r.sequence_sha == seq and r.condition == condition]
+        paired = [r for r in rows if r.sequence_sha == seq]
+        conditions = {r.condition for r in paired}
+        if "original" not in conditions or not any(c.startswith("candidate") for c in conditions):
+            raise ValueError("Need the original and at least one candidate per sequence")
+        for condition in sorted(conditions):
+            scores = [r for r in paired if r.condition == condition]
             if len(scores) != 5 or {r.reviewer for r in scores} != reviewers:
                 raise ValueError("Missing or duplicate paired ratings")
             joint = sum(min(r.cohesion, r.alignment) >= 4 for r in scores)
