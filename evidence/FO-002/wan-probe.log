@@ -1,0 +1,64 @@
+# 2026-12-15 Atlas. Checkpoint attention + GPU VAE (excerpt; allocation failed).
+3533c186b1f112dfa58bba8f2917f7cafdd4feab4719bdcdeaf6c2dbbf5bcc1a  evidence/FO-002/wan.lock
+7c392b9a9dfce6a6a49e5fa4c67981e89dc159d39db8602a9a5ec87ebd576987  evidence/FO-002/wan_probe.py
+4a9cc591b162ab91f51c17e9a1a38416d0eaab876ea969e4412024e7fc60016e  evidence/FO-002/wan-probe.sh
+admit: foreign GPU use within limits: 3.5 GiB VRAM, 2% busy; limits 7 GiB / 30%
+memory.max=6442450944 memory.swap.max=4294967296
+(null): No such file or directory
+  File "/sam/lib/python3.12/site-packages/torch/nn/modules/conv.py", line 730, in _conv_forward
+    return F.conv3d(
+           ^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 3.86 GiB. GPU 0 has a total capacity of 23.98 GiB of which 7.45 GiB is free. 6.00 GiB allowed; Of the allocated memory 1.69 GiB is allocated by PyTorch, and 3.73 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+
+# Checkpoint attention + CPU VAE (complete; checkout prefix removed).
+sam/sam2.1_hiera_small.pt: OK
+depth/depth_anything_v2_vits.pth: OK
+wan/Wan2.1_VAE.pth: OK
+wan/config.json: OK
+wan/diffusion_pytorch_model.safetensors: OK
+wan/google/umt5-xxl/special_tokens_map.json: OK
+wan/google/umt5-xxl/spiece.model: OK
+wan/google/umt5-xxl/tokenizer.json: OK
+wan/google/umt5-xxl/tokenizer_config.json: OK
+wan/models_t5_umt5-xxl-enc-bf16.pth: OK
+inputs/chart.mp4: OK
+controls3/mask.mp4: OK
+3533c186b1f112dfa58bba8f2917f7cafdd4feab4719bdcdeaf6c2dbbf5bcc1a  evidence/FO-002/wan.lock
+a36579c2fbac397e5951e8ca6c65977642fca413e8fff16dc9eff8d4c4082d44  evidence/FO-002/wan_probe.py
+67c4e4508f6e2537d543a0b29a8e5591a22409eaff87b4e9a8b9c34db800eb8a  evidence/FO-002/wan-probe.sh
+admit: foreign GPU use within limits: 3.4 GiB VRAM, 1% busy; limits 7 GiB / 30%
+memory.max=6442450944 memory.swap.max=4294967296
+(null): No such file or directory
+(null): No such file or directory
+3.12.16 (main, Oct 25 2026, 18:24:37) [GCC 16.2.0] 2.14.1+rocm7.2 7.2.53211 gfx1100 14166261760 25753026560
+start attention
+/src/wan/modules/model.py:31: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+/src/wan/modules/model.py:42: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+FA2/FA3 unavailable; testing SDPA at /src/wan/modules/model.py
+reference 65 max_abs 0.0035468339920043945
+reference 60 max_abs 0.0036276578903198242
+self_attn [1, 1560, 1536] torch.bfloat16 std 0.17724740505218506
+cross_attn [1, 1560, 1536] torch.bfloat16 std 0.2401215136051178
+done attention 6.207321052002953 s
+allocated/reserved 167245312 205520896
+start conditioning
+prompt tokens [27708, 312, 37651, 82364, 315, 95750, 102447, 1]
+frames 0..80 (480, 832) 16.099378881987576 white samples 2343308
+VAE cpu torch.float32 MKLDNN True
+/src/wan/modules/vae.py:651: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=self.dtype):
+context [96, 1, 60, 104] torch.float32 white 28912
+/src/wan/modules/vae.py:658: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=self.dtype):
+inactive decode [3, 1, 480, 832] torch.float32 std 0.38326364755630493
+done conditioning 17.653285277992836 s
+allocated/reserved 33554432 205520896
+torch /sam/lib/python3.12/site-packages/torch/__init__.py
+numpy /overlay/numpy/__init__.py
+transformers /overlay/transformers/__init__.py
+diffusers /overlay/diffusers/__init__.py
+decord /overlay/decord/__init__.py
+wan /src/wan/__init__.py
+peak RSS KiB 5668696

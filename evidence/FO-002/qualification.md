@@ -1,6 +1,6 @@
-# Candidate profiles · 2026-12-14 · disabled
+# Candidate profiles · 2026-12-15 · disabled
 
-Atlas ran real tracking and depth inference, **not** a video edit or restyle. Only public, ungated SAM and Depth Small weights were fetched. Their bytes matched the [SHA-256 inventory](weights.sha256). The eight Wan entries are published LFS hashes or hashes of upstream configuration files, not a local checkpoint verification. No terms accepted, private data transferred or paid calls. All versions and measurements below were checked on 2026-12-14.
+Atlas ran tracking, depth and the [Wan prerequisite probe](#wan-prerequisites--2026-12-15). It has not generated an edit or restyle. The 2026-12-14 tests used public SAM and Depth Small weights. On December 15 the eight public, ungated Wan files also matched the [SHA-256 inventory](weights.sha256). No terms accepted, private data transferred or paid calls.
 
 | Candidate | Source and evidence | Missing before enabling |
 |---|---|---|
@@ -36,7 +36,30 @@ An earlier combined run failed while serializing NumPy counts. The probe now con
 
 Ran the unmodified [video processor](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/wan/utils/vace_processor.py#L187-L273) (`3fc56687d1d6204cc9603625238f20a8453f7d89f38efff11c3353ac7ab83e36`) in a separate CPU-only network namespace with [Decord 0.6.0](https://pypi.org/project/decord/0.6.0/) (Linux x86-64 wheel `51997f20be8958e23b7c4061ba45d0efcd86bffd5fe81c695d0befee0d442976`). `VaceVideoProcessor((4,16,16), 480*832, 480*832, 16, 16, True, 32760, True).load_video_pair` returned IDs 0–80 and `[3,81,480,832]` tensors for chart/mask and separately depth/edges. Undoing normalization reproduced every RGB24 hash. The reader reports **16.099379** from the last frame midpoint, not the 16 fps editorial clock. Keep the explicit sample and crop maps. Pair decoding does not mean the denoiser accepts two structural controls.
 
+## Wan prerequisites · 2026-12-15
+
+**Q1 only.** [Probe](wan-probe.sh) · [attention and VAE checks](wan_probe.py) · [wheel lock](wan.lock) · [result and failed allocation](wan-probe.log). Application baseline `acc88f4`. The probe does not run inside the application or enable a worker.
+
+The final VACE snapshot under `$Q/wan` totals 19,037,052,576 bytes. The local checkpoint hashes match the published LFS hashes. Set `R` to `.work/qualification/2026-12-15-wan`. The [upstream archive](https://codeload.github.com/Wan-Video/Wan2.1/tar.gz/9737cba9c1c3c4d04b33fcad41c111989865d315) has SHA-256 `c3fd208c5b1169023ff024eeb56af6b75e6a4515ade74f871924eeee03e7ebd6`. Extract its `wan/` subtree as `$R/wan` without editing it. The script checks the tree, inventory, chart and mask. On a fresh setup, install into a new private `$R/packages`:
+
+```sh
+uv pip install --only-binary=:all: --require-hashes -r evidence/FO-002/wan.lock \
+  --python /data/nvme0/models/animation/.venvs/sam2/bin/python --target "$R/packages"
+bash evidence/FO-002/wan-probe.sh "$Q" "$R" "$WORKER_TOML"
+```
+
+The isolated process loaded NumPy 1.26.4, Transformers 4.51.3 and Diffusers 0.33.1 from the overlay, Torch 2.14.1+rocm7.2 from the read-only SAM runtime and Wan from the pinned tree. No change to serving packages. Wan's `LICENSE.txt` matched the Apache-2.0 hash above. The overlay includes LGPL-3.0 EasyDict and MPL-2.0 Certifi. Local testing is not a full dependency, tokenizer or redistribution clearance.
+
+- Canix admitted a shared desktop probe, not an exclusive job. AMC `tool` limited RAM to 6 GiB and reported a 4 GiB swap ceiling. Bubblewrap exposed no external network, host home or output directory. The PyTorch GPU cap stayed at 25%, with an 8 GiB free floor at launch.
+- With both FlashAttention implementations absent, the probe substituted PyTorch SDPA at the actual model binding. Only batch one, global, noncausal attention with BF16 values. Maximum absolute differences against explicit FP32 attention on BF16 inputs were 0.00355 with all keys and 0.00363 with five padding keys excluded. Block zero's checkpoint self- and cross-attention produced finite BF16 `[1,1560,1536]` outputs. Peak GPU allocation: 167,245,312 bytes.
+- The first FP32 GPU VAE encode failed in `conv3d` requesting 3.86 GiB. The second probe kept FP32 but placed the VAE on the CPU, used four OpenMP threads instead of two and extended the deadline from 90 to 180 seconds. Peak process RSS: 5,668,696 KiB. Both logs retain upstream warnings in `$R/q1.log` and `$R/q1-host-vae.log`.
+- The tokenizer produced eight tokens. The reader returned IDs 0–80 and 2,343,308 white samples. Only frame zero entered both learned VAE branches. Its `[96,1,60,104]` context contained 28,912 white samples. Unpacking the 64 mask channels reproduced the input support exactly. The inactive branch decoded to a finite, nonconstant `[3,1,480,832]` tensor. **No T5 inference, denoising, generated frame, quality measurement or batch benchmark.**
+
 ## Blocked: actual generation
+
+The exclusive Atlas lock was still busy and Hub reported a reconciling claim. No other workload was stopped. The local desktop admission above does not cover a full model run. Obtain an exclusive allocation and measure placement of the BF16 text encoder and transformer before the [nine-frame diagnostic](continuation.json). Recheck temporal VAE memory and bound SDPA workspace for the longer sequence. Keep the profile disabled until the preview, control, approval and licensing checks pass.
+
+### Original 2026-12-14 baseline and proposed preview
 
 The [Wan model](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/wan/modules/model.py#L143-L150) calls [FlashAttention directly](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/wan/modules/attention.py#L93-L116). Neither implementation, Diffusers nor Transformers is installed in this runtime. [Wan requires NumPy below 2](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/requirements.txt), incompatible with the installed adapter's NumPy floor. Do not modify the serving environment. [FlashAttention documents RDNA 3 support](https://github.com/Dao-AILab/flash-attention/blob/0ec99dcc0c12e4f3124f9d7d19931b55a5c8f2b0/README.md#L146-L175), not a tested wheel here.
 
