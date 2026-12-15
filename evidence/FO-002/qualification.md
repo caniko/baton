@@ -86,6 +86,24 @@ bash evidence/FO-002/wan-cpu.sh "$Q" "$R" "$WORKER_TOML" "$R/new-attempt"
 
 The exclusive Atlas lock was still busy and Hub reported a reconciling claim. No other workload was stopped. The local desktop admission above does not cover a full GPU run. Obtain an exclusive allocation and verify component placement, temporal VAE memory and SDPA workspace before the 81-frame, 50-step preview. Restore exactly 120 project frames and check the edit, boundaries and motion. Keep the profile disabled until the preview, control, approval and licensing checks pass.
 
+### Nomad inputs · 2026-12-15
+
+Nomad reported an idle RTX 4090 Laptop, but Hub admitted only `phemus` and reported 10 GiB of usable RAM. The 16 GiB Baton request timed out without a claim. Before using Nomad, verify its attached-mode Baton policy, current capacity, exclusive GPU admission and offline CUDA runtime. Run the attention, VAE and short diagnostic checks on that backend before the preview. Neither the Atlas diagnostic nor an idle device qualifies Nomad.
+
+Atlas staged the fixed chart prompt separately to avoid loading the 11,361,920,418-byte UMT5 checkpoint on Nomad. The initial 14 GiB request timed out before execution. With an 8 GiB AMC limit and three CPU threads, [the same text encoder](wan_cpu.py) ran offline in 14.803 s with zero swap. The positive and negative BF16 tensors (`[8,4096]` and `[126,4096]`) matched after reload. `prompt.safetensors` has SHA-256 `5e765467d214968e37f7adf4c9c87c6f934172a87b848c28aae042660df4a8ba`. Verify the prompt, negative prompt hash and UMT5 hash in its metadata. Count this as a separate stage, never as a fresh end-to-end benchmark.
+
+`$R/nomad-input` on Atlas contains only the tensors, VAE, diffusion weights, configuration and the two chart/mask pairs. Check `checksums.sha256` (SHA-256 `7026c35e0a8ceb29d37f5be104aa6b7af9123bd92874b919eb1f7fc1575ee26c`) before use. All eight inputs verified locally. This is not a worker installation or evidence of remote generation.
+
+### Checking five-second playback
+
+For `RUN`, use a private directory with the full `chart.mp4`, `mask.mp4`, generated RGB24 `generated.rgb` and its lossless `generated.mp4`. Use a new output directory:
+
+```sh
+PYTHONPATH="$PWD" .venv/bin/python evidence/FO-002/wan_qc.py --preview "$Q" "$RUN" "$R/preview-qc"
+```
+
+The checker verifies 81 frames, including a final chart and mask sample repeating project frame 118. Playback omits the pad. It writes 80 frames at 16 fps for the generated copies and 120 frames at 24 fps for the masked composite. The nine-frame diagnostic was rejected in this mode. An inverted edge clip exercised the full mapping and all four exterior checks. That clip tests timing and compositing, **not inference**.
+
 ### Original 2026-12-14 baseline and proposed preview
 
 The [Wan model](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/wan/modules/model.py#L143-L150) calls [FlashAttention directly](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/wan/modules/attention.py#L93-L116). Neither implementation, Diffusers nor Transformers is installed in this runtime. [Wan requires NumPy below 2](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/requirements.txt), incompatible with the installed adapter's NumPy floor. Do not modify the serving environment. [FlashAttention documents RDNA 3 support](https://github.com/Dao-AILab/flash-attention/blob/0ec99dcc0c12e4f3124f9d7d19931b55a5c8f2b0/README.md#L146-L175), not a tested wheel here.

@@ -46,6 +46,18 @@ Run `.venv/bin/python -m baton.panel freeze intake frozen` before generating any
 3. Use a new handoff directory. Keep `private/` and the reviewer roster away from reviewers. With authorization, give each independent reviewer only one different ZIP from `packets/`. Follow `playlist.json` in order. Collect only the five completed packet JSON files in `returns/`, retaining names, bindings and answer order. Use zero-based frame numbers for defects.
 4. `collect` checks all five forms against the frozen inputs and label key. It archives the original forms, including defect logs, before writing individual ratings and `summary.json` in a new results directory. Each `candidate:<receipt hash>` is scored separately. A declaration cannot verify a person's independence. No score updates the release ledger.
 
+### Frozen coastal study · 2026-12-15
+
+The private study is in `.work/qualification/2026-12-15-wan/coast-frozen/`. `study.json` has SHA-256 `a5953954c59066d3643cf7961587962240e9274fcc5336eae245bbaa195531f7`. Each of three silent edits has 144 frames at 24 fps, 832×480, Rec.709. Each uses a different shot order, with shots starting at 0, 48 and 96. Two RGB16 stills and a brief define each look.
+
+- Unreal: Gianluca Scattarella (monk3y_85), [Ocean Cliff](https://www.youtube.com/watch?v=iPoxXBgmunE). The creator permits Creative Commons reuse. The [Commons copy](https://commons.wikimedia.org/wiki/File:Unreal_Engine_5_Custom_Map_-_Ocean_Cliff_Environment_animation.webm) lists CC BY 3.0 with review pending. Excerpts start at 26, 35 and 53 seconds.
+- Blender: three original Cycles shots from *Tide*: a buoy, a lighthouse and a sailboat.
+- Live action: Andy Reago and Chrissy McClarren, [Ring-necked Duck at Carondelet Park](https://commons.wikimedia.org/wiki/File:Ring-necked_Duck_at_Carondelet_Park.webm), CC BY 2.0. Excerpts start at 1, 7 and 14 seconds.
+
+Keep `coast-study/credits.json` with authorized screenings. It includes the source credits, licenses and modification notices without the label key or reference recipes. Keep the detailed `rights.json` records private. The web clips were cropped, resized and conformed to 24 fps. No soundtrack was used.
+
+After freezing, Baton applied each reference grade to all 144 frames of its original. The three deterministic movies and receipts are in the vault. The adjacent `coast-baselines/deterministic.json` (SHA-256 `c72f81b3958f67a65fca24d822c2696fff03cf79f7b9a24b93b5bd6039727690`) contains just these takes, not a complete comparison set. All six movies played to the end and sought to four seconds in Chromium. Add the generated takes to a new manifest before `prepare`. No packets or scores yet.
+
 ## D · Resolve (G25, G29)
 
 **Target, not installed:** DaVinci Resolve free 21.1.2, Linux x86-64 build 10 on Atlas, NixOS 27.05. [Blackmagic's catalogue](https://www.blackmagicdesign.com/api/support/us/downloads.json) lists Linux download `8b9041dd175d4245b5a19a03a7700e77` with registration required. Canix `73a4f7c2c0c463a12356b618f63d2fefd6f72dea` exposes `legacyPackages.x86_64-linux.atlas-davinci-resolve`. It uses [Harbor](https://github.com/caniko/harbor/tree/3f7aeb91a4494e195bac665cf3e76b4de8c322d7)'s [command environment](https://github.com/caniko/harbor-meta/blob/1daef83747fe5723dfd41ba055b0397b136d921b/lib/runtime.nix) and [the pinned Nixpkgs package](https://github.com/NixOS/nixpkgs/blob/e713fda5ec9fad59317d86214b1ee646a11896ea/pkgs/by-name/da/davinci-resolve/package.nix), replacing its registration POST with an owner-supplied ZIP.

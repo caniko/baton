@@ -8,7 +8,7 @@ Worktree `feature/finishing-workspace`. Baseline `0acc37453d01a5715731ce8f8903a6
 
 - FO-001, 006–009, 011–014, 016–017, 020, 026: local startup, PostgreSQL revisions and durable worker, immutable source/object store, exact SDR conform, source-attached PCM, manual strip and cut corrections, ranged notes, Look Bible, grade/LUT plans and individual preview/final review. Reviewed or unchanged media can leave as an editable one-video/one-audio-track OTIO folder plus delivery encodes.
 - FO-005, 010, 015, 018–019, 021–022, 027–029, 032 are partial. The app generates strict command DTOs but uses its own project snapshots. Text is a note, not a planner. Window maps are proposals. Grades are the only runnable picture changes. They reuse approved pixels and require final review. The ledger supports intent, unresolved exposure and settlement, not live provider lookup. There is no automatic eviction, hard disk reservation or whole-worker sandbox.
-- FO-002–004, 023–025, 030–031 are blocked. The [December 14 inventory](evidence/FO-002/continuation.json) predates the [Wan results](evidence/FO-002/qualification.md). Five-second generation, license review, combined control consumption, the mixed-source evaluation set, independent scores and actual Resolve import remain outstanding.
+- FO-002–004, 023–025, 030–031 are blocked. The [December 14 inventory](evidence/FO-002/continuation.json) predates the [Wan results](evidence/FO-002/qualification.md). Five-second generation, license review, combined control consumption, generated comparisons, independent scores and actual Resolve import remain outstanding.
 
 ## [Unreleased]
 
@@ -17,7 +17,7 @@ Worktree `feature/finishing-workspace`. Baseline `0acc37453d01a5715731ce8f8903a6
 - Preview and final frames now report the conformed picture bounds instead of including the bars.
 - On a configured Atlas worker, you can track a region with SAM 2.1, correct it and export the reviewed matte separately from the picture.
 - The [offline review tool](evidence/FO-032/external-protocol.md#c--blind-style-review-g28) freezes the source material and brief before generation, prepares five blinded packets, checks returned forms and reports each candidate alongside its original.
-- The [offline Wan diagnostic](evidence/FO-002/qualification.md#nine-frame-cpu-diagnostic--2026-12-15) now writes MP4 and WebM playback copies. It checks a short generated clip against the original and a graded parent. It does not enable generation in Baton.
+- The [offline Wan diagnostic](evidence/FO-002/qualification.md#nine-frame-cpu-diagnostic--2026-12-15) writes MP4 and WebM playback copies. Its `--preview` mode checks all 81 native frames and restores exactly five seconds at 24 fps. It does not enable generation in Baton.
 
 ### Pre-migration checkpoint
 
@@ -54,9 +54,9 @@ The [live ledger](evidence/gates.json) has 32 required cases: 16 passed, 16 bloc
 |---|---|
 | Zero collateral damage | G12–13 blocked. The diagnostic preserved all 63,212,862 exterior RGB16 samples across four composite checks. No generated application final, resize or chained model result. |
 | Five five-second shots under three minutes | G27 blocked. Zero fresh real batches. No p95, cold start, model memory or cost claim. |
-| Mixed-source cohesion | G28 blocked. No rights-cleared triplets, generated comparisons or independent scores. |
+| Mixed-source cohesion | G28 blocked. [Three sequences and deterministic grades](evidence/FO-032/external-protocol.md#frozen-coastal-study--2026-12-15) are ready. No generated comparisons or independent scores. |
 | Clean escape hatch | G25 passed locally. G29 blocked pending actual Resolve import and moved-folder relink. |
 
 G03, G10, G15–17, G19, G21, G23, G26, G31 and G32 also need real adapter, recovery, workflow or deployment evidence. See [the external protocol](evidence/FO-032/external-protocol.md) for fixtures, measurements, scoring and acceptance limits.
 
-Next: obtain an exclusive Atlas GPU allocation, verify placement and run the five-second Wan preview on the synthetic controls, offline at USD 0. The eight `wan/` entries in [weights.sha256](evidence/FO-002/weights.sha256) match locally. For Resolve, obtain the owner's registered [Linux ZIP](https://www.blackmagicdesign.com/support/download/8b9041dd175d4245b5a19a03a7700e77/Linux), verify its recursive hash and follow the [import and relocation procedure](evidence/FO-032/external-protocol.md#d--resolve-g25-g29).
+Next: verify [Nomad admission and the CUDA runtime](evidence/FO-002/qualification.md#nomad-inputs--2026-12-15) or obtain an exclusive Atlas GPU allocation. Run the five-second Wan preview on the synthetic controls, offline at USD 0. The eight `wan/` entries in [weights.sha256](evidence/FO-002/weights.sha256) match locally. Resolve is deferred until the owner supplies the registered [Linux ZIP](https://www.blackmagicdesign.com/support/download/8b9041dd175d4245b5a19a03a7700e77/Linux). Verify its recursive hash and follow the [import and relocation procedure](evidence/FO-032/external-protocol.md#d--resolve-g25-g29).
