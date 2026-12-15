@@ -12,7 +12,7 @@ On Linux x86-64, use a regular account with Bash, `uv`, Nix with flakes enabled,
 ./run native  # alternatively, open the Wayland client
 ```
 
-In a browser with WebGPU or WebGL 2, open http://127.0.0.1:8765. The native window requires Wayland and Vulkan; it does not fall back to X11. `./run native` can also attach to a running launcher using the same home and port. In either client, enter the key from the owner file named at startup. Keep that file private.
+In a browser with WebGPU or WebGL 2, open http://127.0.0.1:8765. The native window requires Wayland and Vulkan; it does not fall back to X11. Install an XDG desktop portal with a file chooser for native open and save dialogs. `./run native` can also attach to a running launcher using the same home and port. In either client, enter the key from the owner file named at startup. Keep that file private.
 
 The launcher creates a mode-0700 data directory at `~/.local/share/baton`, starts a Unix-socket-only database there, migrates it, and starts the web API and a separate worker. Use a short local path for the PostgreSQL socket. To change it, export `BATON_HOME` before starting. Other settings are in [.env.example](.env.example).
 
@@ -20,7 +20,7 @@ First use needs network access for Python 3.13, the locked Rust and Python depen
 
 ## Try a revision
 
-1. Create a 24 fps project. Choose **Try synthetic clip** or import a progressive SDR H.264 or ProRes MP4/MOV. Confirm Rec. 709 range for missing tags. Convert HDR, log and alpha video first. For consecutive numbered sRGB PNGs, set the exact rate and choose a background if needed. Default upload limit: 2 GiB per file.
+1. Create a 24 fps project. Choose **Try synthetic clip** or drop a progressive SDR H.264 or ProRes MP4/MOV into the project. On Wayland, Ctrl+O opens **Import media**. Press it again to choose files. Nothing uploads until you confirm the import. Confirm Rec. 709 range for missing tags. Convert HDR, log and alpha video first. For consecutive numbered sRGB PNGs, set the exact rate and choose a background if needed. Default upload limit: 2 GiB per file.
 2. Use **Trim / cuts** to inspect suggestions. Split at the playhead for other cuts. Frames start at zero and the out frame is excluded. Source audio moves with the shot. Splitting or trimming retires previous notes and approvals. The strip cannot exceed 180 seconds.
 3. Use the frame field or arrow keys outside form controls for precise edits. Playback is a proxy, not the frame authority. For a grade, enter a short note such as “Lift shadows”, set exposure, contrast, warmth or an imported unit-domain 3D `.cube` LUT, then **Save note**. Text alone does not set grade parameters. Check shots to apply the same range and grade in a batch.
 4. **Review plan** shows the inputs, locked exclusions, output size and quote. **Run previews** authorizes only this batch. Compare against the original or parent, wipe, and accept particular previews. **Finish accepted** creates another plan. The deterministic final reuses the approved canonical pixels. Inspect and accept its full-size candidate separately. Alternatively choose the unchanged original for a shot.
@@ -67,6 +67,6 @@ For an upgrade, back up, change to the new revision, run `./run setup` to refres
 
 Use an isolated `BATON_HOME`. `./run check` runs clock, media, qualification arithmetic and PostgreSQL workflow tests, including forced worker exit. Tests create temporary schemas and write synthetic objects. With the app running in that same disposable home, run `.venv/bin/python tests/browser.py` and `.venv/bin/python tests/annotations.py` from a second shell with the same environment. They need `chromium` on `PATH` and Playwright Firefox (`.venv/bin/playwright install firefox`) with system libraries and WebGL 2 or WebGPU. The walkthroughs create projects and screenshots. See [implementation status](IMPLEMENTATION_STATUS.md) and [the gate ledger](evidence/gates.json) for historical qualification.
 
-For client development, use `nix develop`, then `cd ui` and run `cargo run --locked` against the running API or `trunk build` for WebAssembly. To serve a local Trunk build instead of the packaged client, point `ui/web` at `dist` with `ln -sfn dist web` from `ui/` before starting the API. `./run setup` restores the packaged client.
+For client development, use `./run develop`, then `cd ui` and run `cargo run --locked` against the running API or `trunk build` for WebAssembly. The launcher runs `nix develop` from a snapshot of the flake inputs so it works in a SHA-256 Git checkout. To serve a local Trunk build instead of the packaged client, point `ui/web` at `dist` with `ln -sfn dist web` from `ui/` before starting the API. `./run setup` restores the packaged client.
 
 For the real bidirectional tracking, recovery and cancellation test, use `BATON_TEST_SAM=1 ./run check` in the disposable home with the Atlas variables above and GPU admission. Run the browser walkthroughs separately so an occupied worker does not delay their media jobs.

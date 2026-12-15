@@ -12,10 +12,12 @@ Worktree `feature/finishing-workspace`. Baseline `0acc37453d01a5715731ce8f8903a6
 
 ## [Unreleased]
 
+- Baton now runs as a native Wayland app or in a browser. Both use the same Rust GPUI interface. Run `./run setup` to build both clients with Harbor.
+- Drop media into a project to review the import settings. On Wayland, press Ctrl+O to open the import sheet and again to choose files. Escape discards the selection before upload.
 - Preview and final frames now report the conformed picture bounds instead of including the bars.
 - On a configured Atlas worker, you can track a region with SAM 2.1, correct it and export the reviewed matte separately from the picture.
 
-### Current checkpoint
+### Pre-migration checkpoint
 
 [Verification and handoff](evidence/FO-032/continuation.json) covers the application committed as `1fbbc0c`, tested at `5e16f43` plus the recorded delta. The [independent read-only review](evidence/FO-032/s1-closure.json) confirmed the version-frame bounds fix. Its PASS applies only to S1.
 
