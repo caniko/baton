@@ -98,7 +98,7 @@ def bind(v):
 
 
 def test_G08_G11_G18_G23_G24_G25(isolated, tmp_path):
-    w = Workspace()
+    w = Workspace((160, 120))
     path = w.route
     w.send(path + "/demo")
     w.work()
@@ -183,6 +183,13 @@ def test_G08_G11_G18_G23_G24_G25(isolated, tmp_path):
         for v in finals
         for s_preview in [w.read()["versions"][v["preview"]]]
     )
+    for route in (
+        f"sources/{src['id']}",
+        f"versions/{finals[0]['preview']}",
+        f"versions/{finals[0]['id']}",
+    ):
+        response = w.client.get(f"{route}/frames/0", params={"project": w.p})
+        assert json.loads(response.headers["X-Frame"])["content_rectangle"] == [0, 15, 160, 90]
     for sid in ids[2:]:
         w.send(strip, dict(action="original", target=sid))
     w.send(path + "/exports", status=409)

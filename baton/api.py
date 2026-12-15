@@ -313,6 +313,7 @@ def frame(s, asset, index):
     keys = json.loads(verified(asset["canonical"]).read_bytes())["frames"]
     data = png(DISPLAY[read_png(verified(keys[index]))])
     h = sha(data)
+    source = asset if "rect" in asset else s["sources"][asset["source"]]
     metadata = dict(
         frame_index=index,
         rate=s["rate"],
@@ -320,7 +321,7 @@ def frame(s, asset, index):
         media_sha256=h,
         display_transform_sha256=digest("rec709-to-srgb8-v1"),
         dimensions=s["size"],
-        content_rectangle=asset.get("rect", [0, 0, *s["size"]]),
+        content_rectangle=source["rect"],
     )
     return Response(
         data,
