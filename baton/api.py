@@ -581,8 +581,8 @@ def artifact(artifact_id: str, project: str):
 
 
 app.include_router(api)
-if Path("web/dist").is_dir():
-    app.mount("/", StaticFiles(directory="web/dist", html=True))
+if Path("ui/web").is_dir():
+    app.mount("/", StaticFiles(directory="ui/web", html=True))
 
 if __name__ == "__main__":
     print(json.dumps(app.openapi()))

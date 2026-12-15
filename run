@@ -12,18 +12,27 @@ case "${1:-start}" in
     uv sync --frozen --python 3.13
     python -m baton.codec
     python -m baton.api > openapi.json
-    npm --prefix web ci --no-audit --no-fund
-    npm --prefix web run contracts
-    npm --prefix web run build
+    nix build --no-update-lock-file .#baton-web --out-link ui/web
+    nix build --no-update-lock-file .#baton-wayland --out-link ui/native
     exit ;;
-  start|backup|restore|check) ;;
-  *) echo 'Usage: ./run [setup|start|check|backup DIR|restore DIR]' >&2; exit 2 ;;
+  start|native|backup|restore|check) ;;
+  *) echo 'Usage: ./run [setup|start|native|check|backup DIR|restore DIR]' >&2; exit 2 ;;
 esac
-if [[ ! -x .venv/bin/python || ! -e web/dist/index.html ]]; then ./run setup; fi
+if [[ ! -x .venv/bin/python ]]; then uv sync --frozen --python 3.13; fi
+if [[ ${1:-start} == start || ${1:-} == native ]]; then
+  if [[ ! -e ui/web/index.html || ( ${1:-} == native && ! -x ui/native/bin/baton ) ]]; then ./run setup; fi
+  exec 9>"$BATON_HOME/launcher.lock"
+  if ! flock -n 9; then
+    if [[ ${1:-} == native ]]; then exec ui/native/bin/baton; fi
+    echo "Baton is already running for this library." >&2
+    exit 1
+  fi
+fi
 python -m baton.codec
 if [[ ! -s $BATON_HOME/owner ]]; then python -c 'import secrets;print(secrets.token_urlsafe(32))' > "$BATON_HOME/owner"; fi
 started=false
 cleanup(){
+  if [[ -n ${client:-} ]]; then kill "$client" 2>/dev/null || :; wait "$client" || :; fi
   if [[ -n ${worker:-} ]]; then kill "$worker" 2>/dev/null || :; wait "$worker" || :; fi
   if [[ -n ${server:-} ]]; then kill "$server" 2>/dev/null || :; wait "$server" || :; fi
   if $started; then pg_ctl -D "$BATON_HOME/db" -m fast -w stop; fi
@@ -34,7 +43,7 @@ if [[ -z ${BATON_DATABASE_URL:-} ]]; then
   mkdir -p "$BATON_HOME/s"
   if [[ ! -s $BATON_HOME/db/PG_VERSION ]]; then initdb -D "$BATON_HOME/db" -A trust --encoding=UTF8 --locale=C --no-instructions; fi
   if ! pg_ctl -D "$BATON_HOME/db" status >/dev/null; then
-    pg_ctl -D "$BATON_HOME/db" -l "$BATON_HOME/pg.log" -o "-h '' -k '$BATON_HOME/s'" -w start
+    pg_ctl -D "$BATON_HOME/db" -l "$BATON_HOME/pg.log" -o "-h '' -k '$BATON_HOME/s'" -w start 9>&-
     started=true
   fi
   export PGHOST="$BATON_HOME/s" PGDATABASE=postgres
@@ -61,4 +70,16 @@ if [[ ${1:-} == restore ]]; then exit; fi
 echo "Open http://127.0.0.1:$BATON_PORT · owner key file: $BATON_HOME/owner"
 python -m baton.worker & worker=$!
 uvicorn baton.api:app --no-access-log --host 127.0.0.1 --port "$BATON_PORT" & server=$!
-wait -n "$worker" "$server"
+if [[ ${1:-} == native ]]; then
+  for attempt in {1..100}; do
+    kill -0 "$server" "$worker"
+    if curl --silent --noproxy '*' --max-time 1 --output /dev/null "http://127.0.0.1:$BATON_PORT/api/v1/capabilities"; then break; fi
+    if (( attempt == 100 )); then echo 'Local API did not start.' >&2; exit 1; fi
+    sleep 0.1
+  done
+  kill -0 "$server" "$worker"
+  ui/native/bin/baton & client=$!
+  wait -n "$worker" "$server" "$client"
+else
+  wait -n "$worker" "$server"
+fi

@@ -4,15 +4,19 @@ Local shot finishing for one owner. **Pilot, not qualified V1.** Grades, editori
 
 ## Start
 
-On Linux x86-64, use a regular account with Bash, `uv`, Node 24, npm, curl, `prlimit`, GNU coreutils and PostgreSQL server/client tools on `PATH` (`initdb`, `pg_ctl`, `pg_dump`, `pg_restore`). Tested with PostgreSQL 19. Keep the same major version for an existing cluster.
+On Linux x86-64, use a regular account with Bash, `uv`, Nix with flakes enabled, curl, `flock`, `prlimit`, GNU coreutils and PostgreSQL server/client tools on `PATH` (`initdb`, `pg_ctl`, `pg_dump`, `pg_restore`). Tested with PostgreSQL 19. Keep the same major version for an existing cluster.
 
 ```sh
-./run
+./run setup   # build the Rust GPUI clients with Harbor
+./run         # serve the WebAssembly client on loopback
+./run native  # alternatively, open the Wayland client
 ```
 
-Open http://127.0.0.1:8765 and enter the key from the owner file named at startup. Keep that file private. The launcher creates a mode-0700 data directory at `~/.local/share/baton`, starts a Unix-socket-only database there, migrates it, and starts the web API and a separate worker. Use a short local path for the PostgreSQL socket. To change it, export `BATON_HOME` before starting. Other settings are in [.env.example](.env.example).
+In a browser with WebGPU or WebGL 2, open http://127.0.0.1:8765. The native window requires Wayland and Vulkan; it does not fall back to X11. `./run native` can also attach to a running launcher using the same home and port. In either client, enter the key from the owner file named at startup. Keep that file private.
 
-First use needs network access for Python 3.13, the locked Python and web packages, and the pinned Linux FFmpeg/ffprobe archive. [Codec setup](baton/codec.py) checks the archive and both executable hashes. The build is GPL and includes x264; review distribution terms before shipping binaries. There is no model download. Keep the checkout, `.venv`, `web/dist` and the data directory together on the same host for subsequent offline starts.
+The launcher creates a mode-0700 data directory at `~/.local/share/baton`, starts a Unix-socket-only database there, migrates it, and starts the web API and a separate worker. Use a short local path for the PostgreSQL socket. To change it, export `BATON_HOME` before starting. Other settings are in [.env.example](.env.example).
+
+First use needs network access for Python 3.13, the locked Rust and Python dependencies, Harbor and the pinned Linux FFmpeg/ffprobe archive. [Codec setup](baton/codec.py) checks the archive and both executable hashes. The build is GPL and includes x264; review distribution terms before shipping binaries. There is no model download. Keep the checkout, `.venv`, `ui/web` and `ui/native` links, their Nix store targets and the data directory on the same host for subsequent offline starts.
 
 ## Try a revision
 
@@ -46,7 +50,7 @@ Keep the extracted folder intact. Import `timeline.otio` with `shots/` and `audi
 
 ## Operate and recover
 
-- Stop with Ctrl-C. Reopen with `./run` and select the project. Saved revisions and jobs persist; unsaved drafts do not. Inspect **Jobs and costs** via the worker indicator. Cancellations take effect at worker checkpoints. An expired 30-second local lease can be reclaimed, up to three attempts. A lost external submission must be reconciled, never resubmitted blindly. This build cannot submit paid work.
+- Stop with Ctrl-C. Reopen with `./run` and select the project. Saved revisions and jobs persist; unsaved drafts do not. Open **Jobs** to inspect work and costs. Cancellations take effect at worker checkpoints. An expired 30-second local lease can be reclaimed, up to three attempts. A lost external submission must be reconciled, never resubmitted blindly. This build cannot submit paid work.
 - Use a private, trusted workstation. Do not expose the port, share the owner account or use untrusted media. The managed database trusts connections through its private socket. Decoder limits do not sandbox the whole worker. Use one launcher per library. Budget disk for originals, lossless frame caches, alternatives and delivery; 1080p RGB16 before compression takes about 12.4 MB per frame. There is no automatic object eviction. Project deletion hides a project rather than erasing its media or history.
 - Stop the app before a backup or upgrade. Back up to a **new** directory outside the data directory. Restore only from a trusted copy into a **new**, empty private home. The restored library gets a new owner key. The commands below apply to the managed database, not `BATON_DATABASE_URL`.
 
@@ -57,10 +61,12 @@ export BATON_HOME="$HOME/baton-restored"
 ./run
 ```
 
-For an upgrade, back up, change to the new revision, run `./run setup` to refresh dependencies, OpenAPI types and UI, then `./run` to migrate. For rollback, use the previous code and a fresh restore of its backup. Never overwrite the only working library or delete individual objects.
+For an upgrade, back up, change to the new revision, run `./run setup` to refresh dependencies, OpenAPI and both clients, then `./run` to migrate. For rollback, use the previous code and a fresh restore of its backup. Never overwrite the only working library or delete individual objects.
 
 ## Verify
 
-Use an isolated `BATON_HOME`. `./run check` runs clock, media, qualification arithmetic and PostgreSQL workflow tests, including forced worker exit. Tests create temporary schemas and write synthetic objects. With the app running in that same disposable home, run `.venv/bin/python tests/browser.py` from a second shell with the same environment. It needs `chromium` on `PATH` and Playwright Firefox (`.venv/bin/playwright install firefox`) with system libraries. The walkthrough creates projects and screenshots. See [implementation status](IMPLEMENTATION_STATUS.md) and [the gate ledger](evidence/gates.json) for tested scope.
+Use an isolated `BATON_HOME`. `./run check` runs clock, media, qualification arithmetic and PostgreSQL workflow tests, including forced worker exit. Tests create temporary schemas and write synthetic objects. With the app running in that same disposable home, run `.venv/bin/python tests/browser.py` and `.venv/bin/python tests/annotations.py` from a second shell with the same environment. They need `chromium` on `PATH` and Playwright Firefox (`.venv/bin/playwright install firefox`) with system libraries and WebGL 2 or WebGPU. The walkthroughs create projects and screenshots. See [implementation status](IMPLEMENTATION_STATUS.md) and [the gate ledger](evidence/gates.json) for historical qualification.
+
+For client development, use `nix develop`, then `cd ui` and run `cargo run --locked` against the running API or `trunk build` for WebAssembly. To serve a local Trunk build instead of the packaged client, point `ui/web` at `dist` with `ln -sfn dist web` from `ui/` before starting the API. `./run setup` restores the packaged client.
 
 For the real bidirectional tracking, recovery and cancellation test, use `BATON_TEST_SAM=1 ./run check` in the disposable home with the Atlas variables above and GPU admission. Run the browser walkthroughs separately so an occupied worker does not delay their media jobs.
