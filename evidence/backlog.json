@@ -21,6 +21,10 @@
       "evidence/FO-002/gpu-smoke.sh",
       "evidence/FO-002/rocm-smoke.sh",
       "evidence/FO-002/rocm_smoke.py",
+      "evidence/FO-002/wan.lock",
+      "evidence/FO-002/wan-probe.sh",
+      "evidence/FO-002/wan_probe.py",
+      "evidence/FO-002/wan-probe.log",
       "evidence/FO-002/controls.log"
     ]
   },
@@ -427,6 +431,7 @@
     "evidence": [
       "evidence/FO-004/spike.json",
       "evidence/FO-032/external-protocol.md",
+      "baton/panel.py",
       "baton/qualification.py"
     ]
   },

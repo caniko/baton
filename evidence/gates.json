@@ -8,7 +8,7 @@
   "fixture_revision": "e3aed7748daf4ee85deef0e5a6801eda633606e7510c63efa70286e12812c69a",
   "control_probe_revision": "e0e7ab6e441e25184452439ce2efe293594c4ebe382e3c2975444046edfb1c39",
   "branch": "feature/finishing-workspace",
-  "as_of": "2026-12-14",
+  "as_of": "2026-12-15",
   "environments": {
     "local-pilot": {
       "platform": "Linux 7.3.6-cachyos-lto x86_64",
@@ -25,7 +25,7 @@
   },
   "fixture_inventory": "evidence/FO-032/fixtures.sha256",
   "commands": "IMPLEMENTATION_STATUS.md",
-  "notes": "Repo-relative paths. See checkpoint for current verification and applicability of historical logs. Fixture decisions are automated. Independent PASS covers S1 only. Partial observations do not pass a blocked gate.",
+  "notes": "Repo-relative paths. The checkpoint and local-pilot environment describe pre-migration application tests. See FO-002/qualification.md for the separate 2026-12-15 prerequisite probe. Fixture decisions are automated. Independent PASS covers S1 only. Partial observations do not pass a blocked gate.",
   "benchmarks": {
     "zero_collateral_damage": [
       "G12",
@@ -412,6 +412,7 @@
       "title": "Blind mixed-source style cohesion",
       "state": "blocked",
       "artifacts": [
+        "baton/panel.py",
         "baton/qualification.py",
         "evidence/FO-032/external-protocol.md"
       ],
@@ -457,13 +458,14 @@
         "evidence/FO-022/tracking.json",
         "evidence/FO-002/qualification.md",
         "evidence/FO-002/controls.log",
+        "evidence/FO-002/wan-probe.log",
         "evidence/FO-002/weights.sha256",
         "evidence/FO-032/external-protocol.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "Application SAM tracking and isolated depth ran on ROCm. VACE input polarity checked at the reader only. Missing generator runtime and weights, complete license review, generated output and proof of combined controls."
+      "observation": "Application SAM and isolated depth ran on ROCm. All eight Wan files verified. Block-zero GPU attention and a single-frame CPU VAE round trip ran in isolation. No T5 inference, complete generation, combined controls or complete license review."
     },
     "G32": {
       "title": "Fresh deployment and evidence-based release status",

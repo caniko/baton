@@ -24,11 +24,27 @@ Before unblinding, each reviewer answers: Does this feel like one project? Does 
 
 Archive individual forms and randomization, then unblind to a JSON array of `Rating` records. Run `.venv/bin/python -m baton.qualification cohesion ratings.json`. Each sequence requires four of five **same** reviewers at 4+ on both cohesion and alignment, median structural score 4+, and no unresolved severe defect. Include the baseline even when it wins.
 
+Use the [offline panel tool](../../baton/panel.py) with the pilot's pinned tools and scratch directory. Keep all paths private. `schema` prints the input and completed-form schemas.
+
+```sh
+.venv/bin/python -m baton.panel schema
+.venv/bin/python -m baton.panel prepare study.json takes.json vault handoff
+.venv/bin/python -m baton.panel collect handoff/private returns results
+.venv/bin/python -m baton.qualification cohesion results/ratings.json
+```
+
+1. Before generation, freeze `study.json`. Put each file under `vault/` named by its lowercase SHA-256, without an extension. Each sequence identifies the original assembly, three distinct sources, a clearance record covering sources and references, canonical RGB16 PNG references and a neutral brief. Check the rights and contents yourself. The tool verifies bytes, not licensing or source provenance.
+2. Record the exact file hash of `study.json` as `study_sha` in `takes.json`. Include every attempt's playback file, original hash, distinct model/settings receipt and cost in USD micros. Archive failures without movies separately. Prepare matched, upright, tagged Rec.709 H.264 movies. Check for burned-in names. The tool removes audio, chapters, metadata and H.264 SEI, then checks geometry, interpretation and frame times. Keep source files unchanged.
+3. Use a new handoff directory. Keep `private/` and the reviewer roster away from reviewers. With authorization, give each independent reviewer only one different ZIP from `packets/`. Follow `playlist.json` in order. Collect only the five completed packet JSON files in `returns/`, retaining names, bindings and answer order. Use zero-based frame numbers for defects.
+4. `collect` checks all five forms against the frozen inputs and label key. It archives the original forms, including defect logs, before writing individual ratings and `summary.json` in a new results directory. Each `candidate:<receipt hash>` is scored separately. A declaration cannot verify a person's independence. No score updates the release ledger.
+
 ## D · Resolve (G25, G29)
 
 **Target, not installed:** DaVinci Resolve free 21.1.2, Linux x86-64 build 10 on Atlas, NixOS 27.05. [Blackmagic's catalogue](https://www.blackmagicdesign.com/api/support/us/downloads.json) lists Linux download `8b9041dd175d4245b5a19a03a7700e77` with registration required. Canix `73a4f7c2c0c463a12356b618f63d2fefd6f72dea` exposes `legacyPackages.x86_64-linux.atlas-davinci-resolve`. It uses [Harbor](https://github.com/caniko/harbor/tree/3f7aeb91a4494e195bac665cf3e76b4de8c322d7)'s [command environment](https://github.com/caniko/harbor-meta/blob/1daef83747fe5723dfd41ba055b0397b136d921b/lib/runtime.nix) and [the pinned Nixpkgs package](https://github.com/NixOS/nixpkgs/blob/e713fda5ec9fad59317d86214b1ee646a11896ea/pkgs/by-name/da/davinci-resolve/package.nix), replacing its registration POST with an owner-supplied ZIP.
 
 The flake evaluated. The Harbor runtime built locally without publication. `clinfo -l` under that wrapper saw AMD `gfx1100`, and `glxinfo -B` saw the RX 7900 XTX on XWayland. The source build stopped with the expected missing-file message. No host switch. The [Linux codec table](https://documents.blackmagicdesign.com/SupportNotes/DaVinci_Resolve_21_Supported_Codec_List.pdf) is not evidence for this NixOS and AMD combination.
+
+On 2026-12-15 the Canix target still evaluated to 21.1.2 with the same recursive ZIP hash. The registered file was absent from Downloads and the expected store path. The archive below passed all 41 listed checksums across 43 files including the checksum lists. Both timelines read back through OTIO with cuts at 0, 13 and 30 and an end at 54. This does not verify Resolve playback or relinking.
 
 The owner registers with [Blackmagic](https://www.blackmagicdesign.com/support/download/8b9041dd175d4245b5a19a03a7700e77/Linux) and keeps `DaVinci_Resolve_21.1.2_Linux.zip` intact. Only the owner accepts any terms. From the Canix checkout, with the path to the ZIP in `ZIP`:
 

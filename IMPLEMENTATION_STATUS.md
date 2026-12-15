@@ -1,6 +1,6 @@
-# Baton · pilot_incomplete · 2026-12-14
+# Baton · pilot_incomplete · 2026-12-15
 
-**V1 has not passed.** The five-second test reached real SAM tracking and matte approval through the UI. Wan could not run. The exported picture is the unchanged original, with the reviewed matte alongside it. No generated proxy or final, human panel scores or Resolve import. No external generation, provider upload, release or charge.
+**V1 has not passed.** The five-second test reached real SAM tracking and matte approval through the UI. A separate [Wan probe](evidence/FO-002/qualification.md#wan-prerequisites--2026-12-15) ran checkpoint attention and one frame through the VAE. It did not generate video. The exported picture remains the original with the reviewed matte alongside it. No generated proxy or final, human panel scores or Resolve import. No external generation, provider upload, release or charge.
 
 Worktree `feature/finishing-workspace`. Baseline `0acc37453d01a5715731ce8f8903a6e457356c522e547ec01082739540cf6f61` contained only a README. The supplied untracked `finishing-orchestrator-v1/` remains unchanged. First implementation `b1cc236d1a395205704a60a7f0ebb5a01a0fe86738417df8a5c3ab088618ffc6`. Tested source `3bd14cb210c862994efbd9c5d4a61ce359a169a96e8419317f5ecb057f7e6951` adds lineage checks and real viewport, cut and resource tests. [Runbook](README.md) · [Decision](docs/adr/001-contracts.md) · [Ticket dependencies and evidence](evidence/backlog.json) · [All 32 gates](evidence/gates.json).
 
@@ -8,7 +8,7 @@ Worktree `feature/finishing-workspace`. Baseline `0acc37453d01a5715731ce8f8903a6
 
 - FO-001, 006–009, 011–014, 016–017, 020, 026: local startup, PostgreSQL revisions and durable worker, immutable source/object store, exact SDR conform, source-attached PCM, manual strip and cut corrections, ranged notes, Look Bible, grade/LUT plans and individual preview/final review. Reviewed or unchanged media can leave as an editable one-video/one-audio-track OTIO folder plus delivery encodes.
 - FO-005, 010, 015, 018–019, 021–022, 027–029, 032 are partial. The app generates strict command DTOs but uses its own project snapshots. Text is a note, not a planner. Window maps are proposals. Grades are the only runnable picture changes. They reuse approved pixels and require final review. The ledger supports intent, unresolved exposure and settlement, not live provider lookup. There is no automatic eviction, hard disk reservation or whole-worker sandbox.
-- FO-002–004, 023–025, 030–031 are blocked. The [runtime inventory](evidence/FO-002/continuation.json) separates [tested components](evidence/FO-002/qualification.md) from the absent generator. Full license review, combined control consumption, the mixed-source evaluation set, independent scores and actual Resolve import remain outstanding.
+- FO-002–004, 023–025, 030–031 are blocked. The [December 14 inventory](evidence/FO-002/continuation.json) predates the [Wan prerequisite results](evidence/FO-002/qualification.md). Full generation, license review, combined control consumption, the mixed-source evaluation set, independent scores and actual Resolve import remain outstanding.
 
 ## [Unreleased]
 
@@ -16,6 +16,7 @@ Worktree `feature/finishing-workspace`. Baseline `0acc37453d01a5715731ce8f8903a6
 - Drop media into a project to review the import settings. On Wayland, press Ctrl+O to open the import sheet and again to choose files. Escape discards the selection before upload.
 - Preview and final frames now report the conformed picture bounds instead of including the bars.
 - On a configured Atlas worker, you can track a region with SAM 2.1, correct it and export the reviewed matte separately from the picture.
+- The [offline review tool](evidence/FO-032/external-protocol.md#c--blind-style-review-g28) prepares five blinded packets, checks returned forms and reports each candidate alongside its original.
 
 ### Pre-migration checkpoint
 
@@ -57,4 +58,4 @@ The [live ledger](evidence/gates.json) has 32 required cases: 16 passed, 16 bloc
 
 G03, G10, G15–17, G19, G21, G23, G26, G31 and G32 also need real adapter, recovery, workflow or deployment evidence. See [the external protocol](evidence/FO-032/external-protocol.md) for fixtures, measurements, scoring and acceptance limits.
 
-Next: stage and verify the eight `wan/` entries in [weights.sha256](evidence/FO-002/weights.sha256), prepare a separate pinned Wan runtime and obtain an admitted GPU window. Test the actual attention and VAE paths before a complete diagnostic on the synthetic controls, offline at USD 0. For Resolve, obtain the owner's registered [Linux ZIP](https://www.blackmagicdesign.com/support/download/8b9041dd175d4245b5a19a03a7700e77/Linux), verify its recursive hash and follow the [import and relocation procedure](evidence/FO-032/external-protocol.md#d--resolve-g25-g29).
+Next: obtain an exclusive Atlas allocation for the complete nine-frame Wan diagnostic on the synthetic controls, offline at USD 0. The eight `wan/` entries in [weights.sha256](evidence/FO-002/weights.sha256) now match locally. No full model job was admitted. For Resolve, obtain the owner's registered [Linux ZIP](https://www.blackmagicdesign.com/support/download/8b9041dd175d4245b5a19a03a7700e77/Linux), verify its recursive hash and follow the [import and relocation procedure](evidence/FO-032/external-protocol.md#d--resolve-g25-g29).
