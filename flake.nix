@@ -21,7 +21,7 @@
     deps = with pkgs; [wayland libxkbcommon fontconfig vulkan-loader gst_all_1.gstreamer gst_all_1.gst-plugins-base];
     plugins = with pkgs.gst_all_1; [gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad];
     runtime = lib.makeLibraryPath deps;
-    gst = lib.makeSearchPath "lib/gstreamer-1.0" plugins;
+    gst = lib.makeSearchPath "lib/gstreamer-1.0" (map lib.getLib plugins);
     src = lib.fileset.toSource {
       root = ./ui;
       fileset = lib.fileset.unions [./ui/Cargo.toml ./ui/Cargo.lock ./ui/src ./ui/assets ./ui/index.html ./ui/Trunk.toml];
@@ -36,6 +36,13 @@
     baton-wayland = craneLib.buildPackage (native // {
       cargoArtifacts = craneLib.buildDepsOnly native;
       postInstall = ''
+        # Check the proxy playback chain without plugins from the build environment.
+        (
+          export GST_PLUGIN_PATH_1_0="" GST_PLUGIN_SYSTEM_PATH_1_0=${gst}
+          for element in playbin queue souphttpsrc matroskademux vp9dec opusdec appsink autoaudiosink; do
+            ${lib.getExe' pkgs.gst_all_1.gstreamer "gst-inspect-1.0"} "$element" >/dev/null
+          done
+        )
         wrapProgram $out/bin/baton --prefix LD_LIBRARY_PATH : ${runtime} --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : ${gst}
       '';
     });
