@@ -14,7 +14,7 @@ from baton.contracts import Grade, Interpretation
 from baton.domain import edit, new_shot
 from baton.interchange import wav
 from baton.media import detect, frame_keys, ingest, picture, sequence, sound, space, video
-from baton.panel import collect, prepare
+from baton.panel import collect, freeze, prepare
 from baton.pixels import REC709, composite, cube, effective, grade, png, polygon, read_png
 from baton.store import SCRATCH, Problem, keep, put, sha, verified
 
@@ -261,6 +261,43 @@ def test_G07_suggest_then_correct():
     print("G07 suggestions", marks, "confirmed only frame 4")
 
 
+def test_G28_freeze_rejects_missing_clearance_and_incompatible_playback(tmp_path):
+    intake, frozen = tmp_path / "intake", tmp_path / "frozen"
+    brief = dict(palette="gold", texture="grain", lighting="warm", preserve="framing")
+    for i in range(3):
+        folder = intake / str(i)
+        folder.mkdir(parents=True)
+        (folder / "brief.json").write_text(json.dumps(brief))
+        (folder / "look-1.png").write_bytes(png(np.zeros((72, 128, 3), np.uint16)))
+        for source in ("unreal", "blender", "live"):
+            (folder / f"{source}.mov").write_bytes(source.encode())
+        if i:
+            (folder / "rights.txt").write_bytes(b"synthetic test")
+            clip(folder, filters=f"hue=h={i * 45}").rename(folder / "original.mp4")
+
+    first = intake / "0"
+    original = first / "original.mp4"
+    clip(first, extra=["-pix_fmt", "yuv444p"]).rename(original)
+    with pytest.raises(Problem, match="rights"):
+        freeze(intake, frozen)
+    rights = first / "rights.txt"
+    rights.write_bytes(b"synthetic test")
+    with pytest.raises(Problem, match="4:2:0"):
+        freeze(intake, frozen)
+    assert not frozen.exists()
+
+    clip(first).replace(original)
+    study_sha = freeze(intake, frozen)
+    study = (frozen / "study.json").read_bytes()
+    assert sha(study) == study_sha
+    seq = json.loads(study)["sequences"][0]
+    rights.write_bytes(b"revised")
+    assert (frozen / "vault" / seq["rights"]).read_bytes() == b"synthetic test"
+    assert (frozen / "vault" / seq["original"]).read_bytes() == original.read_bytes()
+    with pytest.raises(Problem, match="new study directory"):
+        freeze(intake, frozen)
+
+
 def test_G28_blind_packets_bind_each_return_to_the_right_take(tmp_path):
     # Synthetic packet and scoring regression only. These are not panel results.
     def store(data):
@@ -329,6 +366,8 @@ def test_G28_blind_packets_bind_each_return_to_the_right_take(tmp_path):
                 data = z.read(member)
                 assert b"private-title" not in data and b"candidate:" not in data
                 assert all(m.encode() not in data for m in movies)
+                if member.endswith(".mp4"):
+                    assert data.index(b"moov") < data.index(b"mdat")
         form["independent"] = True
         for answer in form["answers"]:
             assert answer["cohesion"] is None and answer["defects"] is None

@@ -1,4 +1,4 @@
-"""Prepare private G28 playback packets or unblind five complete independent returns."""
+"""Freeze private G28 inputs, prepare playback packets or unblind five independent returns."""
 
 import argparse
 import json
@@ -11,7 +11,7 @@ from zipfile import ZipFile
 
 from pydantic import Field
 
-from .codec import HASHES, TOOLS, codec
+from .codec import HASHES, TOOLS, codec, probe
 from .contracts import ID, Command, Hash, Interpretation, Money, Text
 from .media import video
 from .pixels import png, read_png
@@ -19,17 +19,20 @@ from .qualification import Rating, cohesion
 from .store import checksum, digest, require, sha, uid
 
 
-class Sequence(Command):
+class Brief(Command):
+    palette: Text
+    texture: Text
+    lighting: Text
+    preserve: Text
+
+
+class Sequence(Brief):
     original: Hash
     unreal: Hash
     blender: Hash
     live: Hash
     rights: Hash
     references: list[Hash] = Field(min_length=1, max_length=3)
-    palette: Text
-    texture: Text
-    lighting: Text
-    preserve: Text
 
 
 class Study(Command):
@@ -99,11 +102,22 @@ def _asset(vault, key):
     return path
 
 
+def _check_tools():
+    for tool, expected in HASHES.items():
+        require(checksum(TOOLS / tool) == expected, "Need the pinned media tools")
+
+
 def _playback(source, target):
     # Retain picture packets, not sound, credits in container tags, chapters or H.264 user data.
     opts = Interpretation().model_dump()
     meta, pts, end, _ = video(source, opts)
     require(meta["codec"] == "h264" and not meta["rotation"], "Use upright H.264 comparisons")
+    stream = next(s for s in probe(source)["streams"] if s["codec_type"] == "video")
+    require(
+        stream.get("pix_fmt") == "yuv420p"
+        and stream.get("profile") in ("Constrained Baseline", "Baseline", "Main", "High"),
+        "Use 8-bit 4:2:0 H.264 playback copies (Baseline, Main or High profile)",
+    )
     with codec(
         [
             "-f",
@@ -126,6 +140,8 @@ def _playback(source, target):
             "filter_units=remove_types=6",
             "-fflags",
             "+bitexact",
+            "-movflags",
+            "+faststart",
             target,
         ]
     ):
@@ -139,16 +155,87 @@ def _playback(source, target):
     return (pts, end, *(meta[k] for k in geometry))
 
 
-def _materialize(study, comparisons, vault, temp):
+def _check_sequences(study):
     originals = {s.original for s in study.sequences}
     require(len(originals) == len(study.sequences), "Duplicate sequence")
+    for seq in study.sequences:
+        require(len({seq.unreal, seq.blender, seq.live}) == 3, "Need three distinct source assets")
+    return originals
+
+
+def _stage(path, vault):
+    require(
+        not path.is_symlink() and path.is_file() and path.stat().st_size,
+        f"Expected a nonempty local file: {path}",
+    )
+    pending = vault / "incoming"
+    shutil.copyfile(path, pending)
+    key = checksum(pending)
+    pending.chmod(0o400)
+    pending.replace(vault / key)
+    return key
+
+
+def _sequence(folder, vault):
+    def one(pattern):
+        files = list(folder.glob(pattern))
+        require(len(files) == 1, f"Expected one {pattern} in {folder}")
+        return _stage(files[0], vault)
+
+    brief = folder / "brief.json"
+    require(brief.is_file() and not brief.is_symlink(), f"Missing local brief: {brief}")
+    intent = Brief.model_validate_json(brief.read_bytes())
+    refs = sorted(folder.glob("look-*.png"))
+    require(1 <= len(refs) <= 3, f"Expected one to three look-*.png references in {folder}")
+    references = [_stage(ref, vault) for ref in refs]
+    for key in references:
+        read_png(vault / key)
+    return Sequence(
+        original=one("original.mp4"),
+        unreal=one("unreal.*"),
+        blender=one("blender.*"),
+        live=one("live.*"),
+        rights=one("rights.*"),
+        references=references,
+        **intent.model_dump(),
+    )
+
+
+def freeze(intake: Path, output: Path):
+    """Snapshot the originals and brief before any candidates or reviewer labels exist."""
+    require(intake.is_dir(), f"Missing intake directory: {intake}")
+    folders = sorted(p for p in intake.iterdir() if p.is_dir())
+    require(not any(p.is_symlink() for p in folders), "Use local sequence folders")
+    require(len(folders) >= 3, "Need at least three sequence folders")
+    require(not output.exists(), "Use a new study directory")
+    _check_tools()
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        root = Path(tmp)
+        vault = root / "vault"
+        vault.mkdir()
+        study = Study(sequences=[_sequence(folder, vault) for folder in folders])
+        _check_sequences(study)
+        for seq in study.sequences:
+            movie = root / "check.mp4"
+            _playback(vault / seq.original, movie)
+            movie.unlink()
+        data = _json(study.model_dump()).encode()
+        (root / "study.json").write_bytes(data)
+        (root / "study.json").chmod(0o400)
+        output.mkdir(mode=0o700)
+        vault.rename(output / "vault")
+        (root / "study.json").rename(output / "study.json")
+    return sha(data)
+
+
+def _materialize(study, comparisons, vault, temp):
+    originals = _check_sequences(study)
     takes = comparisons.takes
     require({t.original for t in takes} == originals, "Comparison set does not match study")
     require(len({t.receipt for t in takes}) == len(takes), "Duplicate receipt")
     groups = []
     timings = {}
     for seq in study.sequences:
-        require(len({seq.unreal, seq.blender, seq.live}) == 3, "Need three distinct source assets")
         for key in (seq.unreal, seq.blender, seq.live, seq.rights):
             _asset(vault, key)
         refs = [png(read_png(_asset(vault, key))) for key in seq.references]
@@ -212,8 +299,7 @@ def prepare(study_path: Path, takes_path: Path, vault: Path, output: Path):
     study = Study.model_validate_json(study_bytes)
     comparisons = Comparisons.model_validate_json(takes_bytes)
     require(sha(study_bytes) == comparisons.study_sha, "Study changed since generation")
-    for tool, expected in HASHES.items():
-        require(checksum(TOOLS / tool) == expected, "Need the pinned media tools")
+    _check_tools()
     with TemporaryDirectory(dir=output.parent) as tmp:
         temp = Path(tmp)
         groups = _materialize(study, comparisons, vault, temp)
@@ -271,6 +357,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("schema")
+    snapshot = commands.add_parser("freeze")
+    snapshot.add_argument("intake", type=Path)
+    snapshot.add_argument("output", type=Path)
     pack = commands.add_parser("prepare")
     for arg in ("study_path", "takes_path", "vault", "output"):
         pack.add_argument(arg, type=Path)
@@ -280,7 +369,10 @@ if __name__ == "__main__":
     args = vars(parser.parse_args())
     action = args.pop("action")
     if action == "schema":
-        print(_json({cls.__name__: cls.model_json_schema() for cls in (Study, Comparisons, Form)}))
+        schemas = (Brief, Study, Comparisons, Form)
+        print(_json({cls.__name__: cls.model_json_schema() for cls in schemas}))
+    elif action == "freeze":
+        print(freeze(**args))
     elif action == "prepare":
         prepare(**args)
     else:
