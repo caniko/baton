@@ -1,0 +1,75 @@
+# Vulkan: hflip_vulkan (rejected)
+9766536e68d87cf8509837c06877f1eb7733f99c7d35ab4cc302ab013adbd320  -
+admit: foreign GPU use within limits: 1.9 GiB VRAM, 0% busy; limits 7 GiB / 30%
+network namespace distinct, no external interface, only /dev/dri/renderD128
+[Vulkan] Device 0 selected: AMD Radeon RX 7900 XTX (RADV NAVI31) (discrete) (0x744c)
+[hflip_vulkan] Shader flip size: 944 binary (1112 SPIR-V)
+/tmp/cpu /tmp/gpu differ: char 265, line 11
+          Finished with result: exit-code
+Main processes terminated with: code=exited, status=1/FAILURE
+               Service runtime: 729ms
+             CPU time consumed: 914ms
+                   Memory peak: 87.8M (swap: 0B)
+
+# Vulkan: transpose_vulkan=cclock_flip
+9766536e68d87cf8509837c06877f1eb7733f99c7d35ab4cc302ab013adbd320  -
+admit: foreign GPU use within limits: 2.0 GiB VRAM, 23% busy; limits 7 GiB / 30%
+network namespace distinct, no external interface, only /dev/dri/renderD128
+[Vulkan] Device 0 selected: AMD Radeon RX 7900 XTX (RADV NAVI31) (discrete) (0x744c)
+[transpose_vulkan] Shader transpose size: 932 binary (1080 SPIR-V)
+dc3f57cf897833e54ce23b651941bac39b4cf7e4ff5885fd43d38ec3b32f3461  /tmp/cpu
+dc3f57cf897833e54ce23b651941bac39b4cf7e4ff5885fd43d38ec3b32f3461  /tmp/gpu
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 512ms
+             CPU time consumed: 664ms
+                   Memory peak: 95.7M (swap: 0B)
+
+# ROCm: frames.sha256 followed by admission, tracker and depth
+anchor-0.png: OK
+chart.mp4: OK
+edges.mp4: OK
+look-0.png: OK
+look-1.png: OK
+look-2.png: OK
+manifest.json: OK
+source.mp4: OK
+sam/sam2.1_hiera_small.pt: OK
+depth/depth_anything_v2_vits.pth: OK
+27e1b98d00e0013566d51966696c33a8554bffd283b623ceff73eed8d0b19631  -
+admit: foreign GPU use within limits: 2.2 GiB VRAM, 23% busy; limits 7 GiB / 30%
+(null): No such file or directory
+xFormers not available
+xFormers not available
+(null): No such file or directory
+2b90b9f5ceec907a1c18123530e92e794ad901a4 2.14.1+rocm7.2 7.2.53211 gfx1100 14621343744 25753026560
+{"frames": 120, "anchor_iou": 0.998583030931398, "min_propagated_iou": 0.9929601648351648, "mean_propagated_iou": 0.9975957986976249, "worst_frame": 107, "load_and_anchor_s": 7.256043178000255, "propagation_and_qc_s": 11.06964782900468}
+{"hidden_area": [0, 0, 0, 0, 0, 0, 0, 0], "reverse_hidden_area": [0, 0, 0, 0, 0, 0, 0, 0], "correction_changed_pixels": 89, "reappeared_iou": [0.9973028113005291, 0.9983075435203095, 0.9983057879814674, 0.9977869220927418, 0.9978215014350427, 0.9974411286697327, 0.9977872281575217, 0.9981348438795248], "corrected_iou": [0.998583030931398, 0.997406459644512, 0.9979252394619454, 0.9976831039490974, 0.9976139428729511, 0.9975448666966354, 0.9984113279226385, 0.9984110535405872]}
+{"probe": "track", "seconds": 23.131933568998647, "peak_allocated_bytes": 749142528, "peak_reserved_bytes": 1017118720}
+{"depth_min": 2.1285641193389893, "depth_max": 4.688504695892334, "opencv": "5.1.0"}
+{"probe": "depth", "seconds": 13.06400024699542, "peak_allocated_bytes": 887094784, "peak_reserved_bytes": 1017118720}
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 41.551s
+             CPU time consumed: 1min 19.325s
+                   Memory peak: 2.9G (swap: 0B)
+a87c3999c7e46c696ca93f4374e5eda7f4c04a6160d6e0b8e0b0027ff1840d4f  masks.gray
+441d1dd4d08b9359c994a5e8ddc25d4982cbf5573c5f374220593908428c81c5  mask.gray
+79cdd99e0b5c1d1f1e85d92e6f97bf8cb2091663ae744914339477c60c994780  mask.mp4
+239767948335d37bc26116bfc7e99fea575cbb7a61d247d171dcffa22289c63a  depth.gray
+d28d765fb51874bf84a17439b01a9b7a451d1823b335d687800c3520118303a9  depth.mp4
+
+# VACE: CPU-only decoder, no denoising
+agent.cpp:608] sysfs nodes path '/sys/class/kfd/kfd/topology/nodes' does not exist
+2.14.1+rocm7.2 0.6.0 2.5.4
+('/inputs/chart.mp4', '/mask.mp4') (480, 832) 16.099379 True [3, 81, 480, 832] [3, 81, 480, 832]
+/inputs/chart.mp4 a1c1f216b30fd9110cd5e3102a582fd94a05e022c40d62e49da393c9a71144b7
+/mask.mp4 9ff1baac6fd65b4d47d52c3babc6ceaa2602f7632f1413d093236329495eeb02
+('/depth.mp4', '/inputs/edges.mp4') (480, 832) 16.099379 True [3, 81, 480, 832] [3, 81, 480, 832]
+/depth.mp4 dca1d95f00a6a876fde50238daf412afe8c99a24ba6462ce002222f4af6fb6ec
+/inputs/edges.mp4 89a675f05bc313fca82fce922b06a8dde481f74627c8ba3ac1d608a134a44c7d
+          Finished with result: success
+Main processes terminated with: code=exited, status=0/SUCCESS
+               Service runtime: 7.164s
+             CPU time consumed: 7.564s
+                   Memory peak: 3.2G (swap: 0B)

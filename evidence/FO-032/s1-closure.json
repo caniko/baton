@@ -1,0 +1,31 @@
+{
+  "historical": "CHANGES: GET /api/v1/versions/{version_id}/frames/{frame_index} reported full canvas for a conformed portrait.",
+  "head": "5e16f433c458826c5a21167856cf9a0b66b8002e28379fd46f4fa60b4fbca980",
+  "root": ".work/qualification/2026-12-14-continuation",
+  "reviewed_delta": "s1.diff (git diff --binary HEAD, baton/api.py and tests/test_workflow.py only)",
+  "delta_sha256": "239d66ef0ea27cd41666c73d67e500d2d33d59b07fda3ba06a45e18e93252684",
+  "review": {
+    "utc_minute_range": "2026-12-14 19:40–19:43 UTC",
+    "route": "FrameClosure, antigravity/gemini-4-neon:high, one independent read-only pass using read and grep. No writes, shell, test execution or independent rehash.",
+    "verdict": "PASS",
+    "finding": "No findings. S1 is fixed and the delta in s1.diff introduces no concrete defects.",
+    "basis": "Explicit asset rect wins. Versions without rect inherit the immutable source rect. Grade preserves geometry, and final reuses the preview canonical frames. A future geometric transform must store its own output rectangle."
+  },
+  "implementer_verification": [
+    {
+      "utc": "2026-12-14T19:38:23Z",
+      "test": "tests/test_workflow.py::test_G08_G11_G18_G23_G24_G25",
+      "result": "pytest exit 0, one passed; source, preview and final [0,15,160,90] on 160x120",
+      "log": "s1-test-prepared.log",
+      "sha256": "6089779096ce37f5a304b7e37027118ee7e3cbd3317131e4d7f604388a9cf63c"
+    },
+    {
+      "utc": "2026-12-14T19:38:26Z",
+      "test": "Ingest PNGs into 1080x1080, grade and finish, compare decoded content bounds to X-Frame for source and both versions; also check explicit rect precedence.",
+      "result": "100x150 [180,0,720,1080]; 100x100 [0,0,1080,1080]; identical preview/final hashes in both cases. Explicit metadata takes precedence.",
+      "log": "s1-repro.log",
+      "sha256": "72e8ee60580a4dad8253a6bbb3114ca4974e7cb09d1ac4e437783adfa6b59c18"
+    }
+  ],
+  "scope": "Closed S1 only. Not a review of the later tracking changes, generation, Resolve or V1. A separate tracking review was not run: Only one reviewer per operator request; do not retry."
+}

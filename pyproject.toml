@@ -1,0 +1,18 @@
+[project]
+name = "baton"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi>=0.119", "uvicorn", "sqlalchemy>=2,<3", "alembic", "psycopg[binary]>=3.2",
+  "opentimelineio>=0.18", "numpy>=2", "pydantic>=2.11,<3", "rfc8785", "pillow>=12",
+  "opencv-python-headless",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx2", "jsonschema>=4.26", "pyyaml", "ruff", "playwright"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100

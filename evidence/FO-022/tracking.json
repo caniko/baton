@@ -1,0 +1,65 @@
+{
+  "as_of": "2026-12-14T20:06:48Z",
+  "head": "5e16f433c458826c5a21167856cf9a0b66b8002e28379fd46f4fa60b4fbca980",
+  "integrated_delta_sha256": "4d99ad7250f6101cb02b55d3c02d732c80977ab73c1c2ecd23270eb855ba3938",
+  "scope": "git diff --binary HEAD -- baton tests web/src followed by git diff --no-index --binary /dev/null for baton/sam.py, baton/sam.sh, baton/sam_predict.py in that order. Includes S1. No generated web files.",
+  "root": ".work/qualification/2026-12-14-continuation",
+  "protocol": "Private ./run on Atlas. Chromium 158, 1440x900, new 832x480/24 project, import consecutive sRGB PNGs, Localized edit on Parent, lasso, 2px dilation, 3px feather. Save note, Plan tracking, Run tracking, reload, animate exact frames, inspect first/middle/last and flags. 390 and 1440 CSS pixels. Playwright actions, not independent human QC. No database editing for UI observations.",
+  "records": "For each case, <case>-project.json contains immutable source, anchor, plan, quote, job and mask IDs. <case>-manifest.json is a pretty copy of the canonical support manifest (hash the RFC 8785 bytes), including all input, JPEG, binary candidate and effective frame hashes, profile and receipt. b/objects retains original bytes. See also frames-exported.json and hidden-reviewed.json.",
+  "profile": {
+    "tracker": "SAM 2.1 Hiera small, 2b90b9f5ceec907a1c18123530e92e794ad901a4, seed 17, BF16 autocast, torch 2.14.1+rocm7.2, HIP 7.2.53211, CPU video offload, corrections as conditioning masks",
+    "checkpoint": "6d1aa6f30de5c92224f8172114de081d104bbd23dd9dc5c58996f0cad5dc4d38",
+    "python_yaml_tree": "f92990aa9a9773ae923f9a93c04976e418289115c5fd7ede56f8117ef82e4eff",
+    "predictor": "740aba202218a53d10bc1946c6cd5c2b199dc99648f315674e1b3e043b2a24a3",
+    "resource_policy": "One shared desktop job, Canix GPU admission and shared device lock, no network in predictor, 8 GiB free floor, 25% torch allocator, systemd MemoryMax=6G, no swap, RuntimeMaxSec=90s. No exclusive allocation. Zero external spend.",
+    "applicability": "Circle and occlusion used launcher 69a8c0a464db13b21cbc73962312e38ce4a2b76d190c3f47227124884f13a335. Final launcher 207275356a1ea35460014e8a8664253d4bd5264afaeb5a3583a380d0662547d5 keeps the locking shell alive across Bubblewrap. Added processing and runtime hashes, helper-only job identity and explicit parent geometry lookup. Predictor, support algorithm, checkpoint and input pixels unchanged. The final build opened the persisted approvals, refused generation and verified original-only export. Use border and the derived-parent test for final launcher evidence, not the earlier timings."
+  },
+  "cases": {
+    "frames": {
+      "fixture": "FO-002 inputs/source.mp4 5ad7d6fd46be4d805bc5e474e42f4bd343030073aadc6fe418e61bc7eed38803 decoded to RGB24 PNGs. All 120 equal the chart generator. Frame-zero 48-point lasso centered at (138.5,240.5), radius 96.",
+      "project": "84783204057fe20e169feb7fceb75d3d",
+      "job": "8c699cf07a52900cc7ef149c437a01b6",
+      "started_utc": "2026-12-14T19:52:38.634318Z",
+      "queued_to_success_s": 19.289596,
+      "adapter_s": 17.401151,
+      "peak_allocated_bytes": 751003648,
+      "peak_reserved_bytes": 952107008,
+      "support_sha256": "3e8cc5a167a97cde9200d8779bb15602c6ef7da59ebe15dc3f48df96e5468890",
+      "iou": "Against the geometric circle, all 120 including anchor: minimum 0.994429, mean 0.997653. No missing or flagged frames. Not a general accuracy claim.",
+      "review": "6d0009c01f4273e8855852df15d6a443",
+      "blocked_preview_plan": "f892eeda3dc3e4f503c299c9f76f378a",
+      "export_job": "7ab0b72387a3f50fb49b266f2499ba22",
+      "archive": "original-with-mattes.zip",
+      "archive_sha256": "ceacaf4652504f34fe1669994522a98a41d87c1820eb167ba8359509b5cdae2f",
+      "result": "Unchanged original explicitly selected. Verified 253 ZIP checksums, all 120 original PNG hashes, 120 uint16 candidates and 120 uint16 effective masks, [0,120), 240000 silent stereo sample frames at 48 kHz. applied=false, native_generation=null. No generated proxy, final, semantic change or model exterior comparison."
+    },
+    "hidden": {
+      "fixture": "First 24 chart frames, black x=[0,400) on frames 8 through 15. Same lasso as frames.",
+      "project": "fc2a04b2218e68cfaac9ccc941269026",
+      "job": "2abf96450af0a9a49cae4ada053c05b6",
+      "support_sha256": "000bcfa17be72f21a8ed4cc36f5d60d6d1034f7ed040e949eefd8ed81aa5752c",
+      "result": "Zero foreground in all eight hidden frames. Reappearance at 16 blocked acceptance. Rejected via review 4cb1a871decb27c4a56183c9e33ff44b."
+    },
+    "corrected": {
+      "job": "742e5a15480c68e637c3d83512973f84",
+      "support_sha256": "688f3670269cff3d26d1732e29eb854244b1be5a81265316c6d1501073dd5583",
+      "result": "Added a lasso on frame 16 to hidden. New revision, no inherited approval, same eight empty masks. Frame 16 changed by 95 pixels, IoU 0.996715 to 0.997442; visible-frame mean 0.997511 to 0.997236. No overall improvement claimed. Accepted via 5262a606d6590106f302252d36b840bf. After restart the same mask and review remained active; creative plan still blocked."
+    },
+    "duck": {
+      "source": "Ring-necked Duck at Carondelet Park, Andy Reago & Chrissy McClarren, https://commons.wikimedia.org/wiki/File:Ring-necked_Duck_at_Carondelet_Park.webm, CC BY 2.0 https://creativecommons.org/licenses/by/2.0/",
+      "sha256": "2d1b9631219939d60c14a8ed2a02947a20b8d570b3f6c95e6e3940aa75bd9586",
+      "changes": "First 36 frames after FFmpeg fps=24,scale=832:468. No audio. Added six black rows above/below before import in duck only. Lasso duck.json. Contact sheets and screenshots add support overlays and resizing.",
+      "job": "bcdf3edfef82d2b2750f9d4939e6ed44",
+      "support_sha256": "26eb550b05b91bfe103cb214d4500b88abf34fe85297f401e0867fd1031369b0",
+      "result": "Duck visible under overlay at frames 0,16,18,35. Baked bars are source pixels: 4449 nonzero alpha samples there. Not a padding test. Not approved."
+    },
+    "border": {
+      "fixture": "Same duck and lasso. Import native 832x468 PNGs on 832x480 canvas, so Baton owns both bars. Canonical parent c0e53562f5c84f6cfc858bb4adda6c996ca59fbcd8c0e3762e9b8e6d4919b627 matches duck, but valid rect is [0,6,832,468].",
+      "project": "174b8a34b99c8b3441fff4b728d4fb9f",
+      "job": "645cf0f5d249c7b805d020ead49c69a6",
+      "support_sha256": "51878af016e9e9f43caaf0e260e451c6a809dc85910cebe4a579923ad2ec5ba9",
+      "result": "All 36 frames had zero alpha in both bars. Edge flagged on 0–19. Jumped to flagged frame 0. See edge.png and border-sheet.jpg. Awaiting human inspection; G10 remains blocked."
+    }
+  },
+  "limits": "Heuristic loss, position, area, edge and full-picture checks do not prove identity. No blind evaluation or human approval. Raw binary candidates are retained, not floating logits. This is tracking, not a Wan generation run or G27 batch."
+}

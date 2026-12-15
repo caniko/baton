@@ -1,0 +1,8 @@
+G24 refused missing plan, authorization, preview and substituted final hash
+G24/G25 source 6d11b21df41cc1c820dba8b785db6a3c08feb45ed7dd93bba9f14dbb98eb8cce bundle 65277b7735500b21a3e1c8806579c4edcd741478eb302c7c94089808837bc360 frames 60 samples 96096
+.G25 mixed-source ZIP 439182019377c7627143b2da237486b8b8d6c525b1db368dd8e478dd9db0f4d1 54 frames, 86486 samples; G29 needs Resolve
+...G30 rejected cross-project and oversized uploads; malformed input: {'code': 'unsupported_media', 'message': 'Cannot read this MP4 or MOV'}
+.G07/G10 two shots at 3; missing and stale support refused, accepted support e78f956a2fe8425153f91e473e7e7771ba4602142b5c70d9499aebfdb685a8f4
+.G14/G22/G23 crash before promotion, identical canonical retry 57d87ebe1b5cb856efecd5b4261b5bdfb858bf78dd5ddcf52b34ec5118c2845f late final retained but not selected
+.
+7 passed in 10.97s

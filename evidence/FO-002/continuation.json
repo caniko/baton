@@ -1,0 +1,35 @@
+{
+  "observed_utc": "2026-12-14T19:37:23Z/2026-12-14T19:42:00Z",
+  "baseline": ".work/qualification/2026-12-14-continuation/baseline.json",
+  "inventory": "evidence/FO-002/weights.sha256",
+  "verified_local": ["sam/sam2.1_hiera_small.pt", "depth/depth_anything_v2_vits.pth"],
+  "missing": "All eight wan/ entries: no final VACE checkpoint, configs, VAE, UMT5 encoder or tokenizer in the feasibility staging area. No matching Wan/VACE set found in the local model or Hugging Face caches. Published hashes are not local verification.",
+  "runtime_probe": {
+    "log": ".work/qualification/2026-12-14-continuation/runtime2.log",
+    "method": "Offline Bubblewrap mount of /data/nvme0/models/animation/.venvs/sam2 at /sam, staged processor at /proc_lib. Python import and metadata inspection, CPU load_video_pair, clamp((mask[:1]+1)/2,0,1), threshold >0.5. No GPU exposed.",
+    "sam_commit": "2b90b9f5ceec907a1c18123530e92e794ad901a4",
+    "depth_tree_sha256": "9fe9ac1bb2d8ac13adf95e77e7690f0c6280bd4bca36f3ec24a8c286c658ed65",
+    "python": "3.12.16", "torch": "2.14.1+rocm7.2", "hip": "7.2.53211", "numpy": "2.5.4",
+    "missing_modules": ["wan", "flash_attn", "flash_attn_interface", "transformers", "diffusers"],
+    "wan_source_inspected_not_installed": "Wan-Video/Wan2.1@9737cba9c1c3c4d04b33fcad41c111989865d315: wan/modules/model.py:143-150,171 direct flash_attention with k_lens, self-attention window_size; wan/modules/attention.py:93-123 varlen FA3 or assert FA2. The separate attention wrapper is not that call. wan/vace.py:139-203,215-233 splits inactive/reactive branches at 0.5 and uses nearest-exact latent mask resampling.",
+    "licenses": "See qualification.md for SAM Apache-2.0 + cctorch BSD, Depth Small Apache-2.0 and upstream Wan metadata. Exact Wan runtime and full redistribution notices unverified.",
+    "processor_sha256": "3fc56687d1d6204cc9603625238f20a8453f7d89f38efff11c3353ac7ab83e36",
+    "inputs": ".work/qualification/2026-12-14-feasibility/inputs/checksums.sha256",
+    "source_sha256": "5ad7d6fd46be4d805bc5e474e42f4bd343030073aadc6fe418e61bc7eed38803",
+    "model_input_sha256": "9766536e68d87cf8509837c06877f1eb7733f99c7d35ab4cc302ab013adbd320",
+    "control_mask_sha256": "79cdd99e0b5c1d1f1e85d92e6f97bf8cb2091663ae744914339477c60c994780",
+    "result": "Both [3,81,480,832]; RGB [-0.6,1], mask [-1,1]. Normalized center [0,240,138]=1, corner [0,0,0]=0, 2343308 samples >0.5. White reactive, black retained at reader boundary only. No learned conditioning or generated frames."
+  },
+  "proposed_not_executed": {
+    "profile": "VACE 1.3B final 574e6a744642ce3bee319afc31496b88bde8aac4, 832x480 identity geometry, 16 fps, seed 17, no expansion or reference, Change the moving circle to matte copper",
+    "precision": "BF16 T5 and transformer compute, FP32 VAE; verify actual weights and placement before execution",
+    "diagnostic": "9 frames only if processor preserves them, otherwise full 81, UniPC 4 steps, guidance 5, shift 3",
+    "preview": "UniPC 50 steps, guidance 5, shift 3; 80 samples + one tail repeat, crop via inputs/manifest.json window to [0,120) at 24 fps. Keep parent PCM. reuse_approved_pixels and separate final QC/review.",
+    "allocation": "One worker, USD 0. Set load/no-progress/whole-job deadlines from the eventual allocation before launch."
+  },
+  "atlas": "No exclusive lock; shared desktop admission only. RX 7900 XTX 14029139968/25753026560 bytes used, no Baton compute claim. No component placement or backend experiment justified without model assets and capacity.",
+  "nomad": "No Baton allocation. 4090 Laptop driver 620.73.04, 14382/16376 MiB used, stale GPU verdict from 2026-12-13T22:10:12Z. No transfer or worker started.",
+  "refresh_utc": "2026-12-14 20:01–20:02 UTC: Atlas exclusive lock still busy. Nomad had no Baton allocation, 14404/16376 MiB used and an unchanged stale GPU verdict. No interrupted workloads, data transfer or generation start.",
+  "generation_attempts": [],
+  "status": "blocked before Q1; no Q2/Q3, strict global, runtime, quality, latency or release evidence"
+}
