@@ -1,0 +1,108 @@
+2026-12-15T14:43:40+00:00
+bab892c32d83b116841659f4464a126edf8109418d8b4944b69ae241ebb6adea
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+3533c186b1f112dfa58bba8f2917f7cafdd4feab4719bdcdeaf6c2dbbf5bcc1a  wan.lock
+ba426d1991cfb1cdfdd4136ea82d57748b395c83bc18339e531a6d27852f2d98  wan_cpu.py
+ef7b62244607bec0a101ed1b6406ed0d75bd8d1195a487780455c9efc65f1894  wan-cpu.sh
+a36579c2fbac397e5951e8ca6c65977642fca413e8fff16dc9eff8d4c4082d44  wan_probe.py
+65c75fe5bd7d78ea3598887152859314017459290283f3a4d7b0d43f26f2fcfa  weights.sha256
+sam/sam2.1_hiera_small.pt: OK
+depth/depth_anything_v2_vits.pth: OK
+wan/Wan2.1_VAE.pth: OK
+wan/config.json: OK
+wan/diffusion_pytorch_model.safetensors: OK
+wan/google/umt5-xxl/special_tokens_map.json: OK
+wan/google/umt5-xxl/spiece.model: OK
+wan/google/umt5-xxl/tokenizer.json: OK
+wan/google/umt5-xxl/tokenizer_config.json: OK
+wan/models_t5_umt5-xxl-enc-bf16.pth: OK
+inputs/chart.mp4: OK
+controls3/mask.mp4: OK
+8306d70c7280cfb87ddc278fa123e24978a757556d4e7f7370c41a95f329cfb3  chart.mp4
+ccbc1da91e5a2a4a2afc465a2e4dcff32913ec7899fd870c80b8f2bba11a292b  chart.mp4.rgb
+1f52ccdae1e5ece48ade7ee38169a3e282121a5bcb5c23af3760b3d6bddaf953  mask.mp4
+6e50a75cdebda05d0889cc5078edbad2cd6be15b1c1b530a0ce688bf3c7ce90c  mask.mp4.rgb
+memory.max=15032385536 memory.swap.max=4294967296
+/src/wan/modules/model.py:31: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+/src/wan/modules/model.py:42: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  @amp.autocast(enabled=False)
+start prerequisites limit_s 60
+3.12.16 (main, Oct 25 2026, 18:24:37) [GCC 16.2.0] 2.14.1+rocm7.2 CPU threads 6
+torch /sam/lib/python3.12/site-packages/torch/__init__.py
+numpy /overlay/numpy/__init__.py
+transformers /overlay/transformers/__init__.py
+diffusers /overlay/diffusers/__init__.py
+wan /src/wan/__init__.py
+wan.modules.t5 /src/wan/modules/t5.py
+CPU SDPA 65 max_abs 0.003922581672668457
+CPU SDPA 60 max_abs 0.003018975257873535
+reader [0, 1, 2, 3, 4, 5, 6, 7, 8] (480, 832) 16.941176470588236 white per frame [28912, 28850, 28863, 28851, 28844, 28821, 28847, 28846, 28842]
+done prerequisites 0.139 s 1319916 KiB peak RSS
+start text limit_s 300
+prompt Change the moving circle to matte copper negative sha256 ce96e0324e4b54ce4b6e867f669ca520952e1a34cc116543516b1897f0d3c47e
+UMT5 [2, 512, 4096] torch.bfloat16 [8, 126]
+done text 8.136 s 9899168 KiB peak RSS
+start source-vae limit_s 600
+/src/wan/modules/vae.py:651: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=self.dtype):
+/sam/lib/python3.12/site-packages/torch/cuda/amp/autocast_mode.py:54: UserWarning: CUDA is not available or torch_xla is imported. Disabling autocast.
+  super().__init__(
+conditioning [96, 3, 60, 104] torch.float32 [28850, 28844, 28846]
+done source-vae 68.06 s 9899168 KiB peak RSS
+start transformer-load limit_s 120
+VACE blocks 15 base blocks 30
+UniPC [999, 899, 749, 499] guidance 5 shift 3 seed 17 scale 1
+done transformer-load 0.675 s 9899168 KiB peak RSS
+start t=999:positive limit_s 300
+/src/wan/modules/vace_model.py:210: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+/src/wan/modules/model.py:297: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+/src/wan/modules/model.py:305: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+/src/wan/modules/model.py:312: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+/src/wan/modules/model.py:344: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=torch.float32):
+done t=999:positive 36.666 s 9899168 KiB peak RSS
+start t=999:negative limit_s 300
+done t=999:negative 26.594 s 9899168 KiB peak RSS
+step 999 latent std 0.9053687453269958
+start t=899:positive limit_s 300
+done t=899:positive 25.399 s 9899168 KiB peak RSS
+start t=899:negative limit_s 300
+done t=899:negative 25.98 s 9899168 KiB peak RSS
+step 899 latent std 0.7839328646659851
+start t=749:positive limit_s 300
+done t=749:positive 26.062 s 9899168 KiB peak RSS
+start t=749:negative limit_s 300
+done t=749:negative 27.209 s 9899168 KiB peak RSS
+step 749 latent std 0.6742634773254395
+start t=499:positive limit_s 300
+done t=499:positive 25.696 s 9899168 KiB peak RSS
+start t=499:negative limit_s 300
+done t=499:negative 26.651 s 9899168 KiB peak RSS
+step 499 latent std 0.8948161602020264
+start output-vae limit_s 600
+/src/wan/modules/vae.py:658: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with amp.autocast(dtype=self.dtype):
+decoded [3, 9, 480, 832] torch.float32 0.3639773428440094
+done output-vae 56.018 s 9899168 KiB peak RSS
+start save limit_s 30
+RGB24 0 dacaa17573334f3ecc9deb0f31918bc9397f5904a06620b342c141e22a918f33
+RGB24 1 ae2c9cdd0394fb8d3537a3159454c67edba7b2202aa8c12ff1cdea776b761294
+RGB24 2 925682bbdc3887c16d27be54b060b015f51b032a3fc693fddcf9958dd1b42b8b
+RGB24 3 5a98072ca26a1e31922ca300570b259ef1245801136b54e67debd318ca591854
+RGB24 4 07a43b285a5032bf421e0661d053ea8ccdc52e657a30cb50a51a3859c3b34528
+RGB24 5 f945e2391a5ac8456336fab5a8d38e9fc8dd37473e805abbdaccc5bccd70fb7f
+RGB24 6 df2b44c1ec56cbb00d5ce39138fa639bb126302eb1d7ff0ed09eab4e3c8cd78d
+RGB24 7 6fd9f2385573ef3ceb6e93fc9ab44c2d58bbfa791a04f4f8a2d0875b93171ee9
+RGB24 8 a69ad431faa54bcbbc359e42e338f9874bb03ebac4ffc14fdbb66913dbd621cc
+done save 0.037 s 9899168 KiB peak RSS
+memory.peak=15032385536 swap.peak=1643380736
+true
+c9c1a87a6021d7a2d839990f7b4d153e085bcb8ab9c28f91772212217ad4bb53  generated.rgb
+fd228d7a6b6de3314aefbe223315b44516fea40e1edf2deb8677ea8260b2fd7b  generated.mp4
+46e4c8be1339c0d60ae00083699ed4a879bb0649db41c85aa193a7d7e140744c  probe.json
+2026-12-15T14:50:23+00:00
