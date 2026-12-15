@@ -1,6 +1,6 @@
 # Candidate profiles · 2026-12-15 · disabled
 
-Atlas ran tracking, depth, the [Wan prerequisite probe](#wan-prerequisites--2026-12-15) and a [nine-frame CPU diagnostic](#nine-frame-cpu-diagnostic--2026-12-15). The diagnostic generated video outside Baton. No five-second preview, approved edit or global restyle. The 2026-12-14 tests used public SAM and Depth Small weights. On December 15 the eight public, ungated Wan files also matched the [SHA-256 inventory](weights.sha256). No terms accepted, private data transferred or paid calls.
+Atlas ran tracking, depth, the [Wan prerequisite probe](#wan-prerequisites--2026-12-15) and a [nine-frame CPU diagnostic](#nine-frame-cpu-diagnostic--2026-12-15). Nomad completed the [five-second offline preview](#five-second-result) but missed the requested color and size. No approved edit or global restyle. The 2026-12-14 tests used public SAM and Depth Small weights. On December 15 the eight public, ungated Wan files also matched the [SHA-256 inventory](weights.sha256). No terms accepted, private data transferred or paid calls.
 
 | Candidate | Source and evidence | Missing before enabling |
 |---|---|---|
@@ -57,7 +57,7 @@ The isolated process loaded NumPy 1.26.4, Transformers 4.51.3 and Diffusers 0.33
 
 ## Nine-frame CPU diagnostic · 2026-12-15
 
-**Q2 passed on CPU only.** [Attempt and hashes](cpu-nine.json) · [run log](wan-cpu.log) · [launcher](wan-cpu.sh) · [model](wan_cpu.py) · [composite checks](wan_qc.py). The [nine-frame diagnostic](continuation.json) used the first nine native samples of the synthetic chart and its SAM mask. The circle turned muted brown with a soft rim. It did not convincingly match the requested matte copper. No human review, application approval or final.
+**Atlas CPU diagnostic (Q2).** [Attempt and hashes](cpu-nine.json) · [run log](wan-cpu.log) · [launcher](wan-cpu.sh) · [model](wan_cpu.py) · [composite checks](wan_qc.py). The [nine-frame diagnostic](continuation.json) used the first nine native samples of the synthetic chart and its SAM mask. The circle turned muted brown with a soft rim. It did not convincingly match the requested matte copper. No human review, application approval or final.
 
 The worker ran offline on Atlas with six CPU threads and no GPU devices. AMC admitted one worker for up to 3,000 s. It ran for 367.547 s, reached its 14 GiB memory limit and used up to 1,643,380,736 bytes of swap. The launcher took about 403 s including staging, hashing and media checks. These are diagnostic timings, not a preview or batch estimate. No Nomad run was needed.
 
@@ -82,17 +82,44 @@ For a new attempt, keep the upstream tree intact. Copy `$R/wan/modules/t5.py` to
 bash evidence/FO-002/wan-cpu.sh "$Q" "$R" "$WORKER_TOML" "$R/new-attempt"
 ```
 
-## Blocked: GPU preview and application generation
+## Nomad CUDA qualification · 2026-12-15
 
-The exclusive Atlas lock was still busy and Hub reported a reconciling claim. No other workload was stopped. The local desktop admission above does not cover a full GPU run. Obtain an exclusive allocation and verify component placement, temporal VAE memory and SDPA workspace before the 81-frame, 50-step preview. Restore exactly 120 project frames and check the edit, boundaries and motion. Keep the profile disabled until the preview, control, approval and licensing checks pass.
+Atlas could not admit the full run: its exclusive GPU lock was busy and Hub reported a reconciling claim. The shared desktop probe did not authorize generation. On Nomad, Canix switch `20261215T220541-7cd8cb` activated the attached-only Baton slice and `baton-cuda-python`. The worker requires both compute leases, a 16 GiB RAM limit, zero swap, the exclusive `nomad-4090l` lock and a fresh GPU measurement. No eviction or override.
 
 ### Nomad inputs · 2026-12-15
 
-Nomad reported an idle RTX 4090 Laptop, but Hub admitted only `phemus` and reported 10 GiB of usable RAM. The 16 GiB Baton request timed out without a claim. Before using Nomad, verify its attached-mode Baton policy, current capacity, exclusive GPU admission and offline CUDA runtime. Run the attention, VAE and short diagnostic checks on that backend before the preview. Neither the Atlas diagnostic nor an idle device qualifies Nomad.
+The initial 16 GiB request timed out when Nomad admitted only `phemus` and Hub reported 10 GiB of usable RAM. After activation, Hub advertised `baton` and admitted the [launcher](wan-cuda.sh). A free Hub slot does not imply a free GPU. The installed worker refused a busy device, then a separate 180 s wait expired before Python started. The next launch followed a natural lock release.
 
 Atlas staged the fixed chart prompt separately to avoid loading the 11,361,920,418-byte UMT5 checkpoint on Nomad. The initial 14 GiB request timed out before execution. With an 8 GiB AMC limit and three CPU threads, [the same text encoder](wan_cpu.py) ran offline in 14.803 s with zero swap. The positive and negative BF16 tensors (`[8,4096]` and `[126,4096]`) matched after reload. `prompt.safetensors` has SHA-256 `5e765467d214968e37f7adf4c9c87c6f934172a87b848c28aae042660df4a8ba`. Verify the prompt, negative prompt hash and UMT5 hash in its metadata. Count this as a separate stage, never as a fresh end-to-end benchmark.
 
-`$R/nomad-input` on Atlas contains only the tensors, VAE, diffusion weights, configuration and the two chart/mask pairs. Check `checksums.sha256` (SHA-256 `7026c35e0a8ceb29d37f5be104aa6b7af9123bd92874b919eb1f7fc1575ee26c`) before use. All eight inputs verified locally. This is not a worker installation or evidence of remote generation.
+`$R/nomad-input` on Atlas contains only the tensors, VAE, diffusion weights, configuration and the two chart/mask pairs. Check `checksums.sha256` (SHA-256 `7026c35e0a8ceb29d37f5be104aa6b7af9123bd92874b919eb1f7fc1575ee26c`) before use. All eight inputs matched on both hosts.
+
+On attached Nomad, use a new private `STAGE` directory from `mktemp -d /var/tmp/baton-wan.XXXXXXXX` in an admitted job. Copy only `nomad-input`, `nomad-overlay` (Decord 0.6.0 and EasyDict 1.13), `nomad-overlay.sha256`, the unmodified `wan` tree and `LICENSE.txt` over the direct link. Keep weights off the backup volume. A FIFO streams the inputs into the offline worker's private tmpfs. The [CUDA script](wan_cuda.py) checks the source, overlay and model hashes before loading them. From a clean Baton checkout on Atlas:
+
+```sh
+canix host compute run --nomad-only --project baton --memory 16GiB --wait=90s -- \
+  bash evidence/FO-002/wan-cuda.sh "$STAGE" diagnostic
+```
+
+**[Nine-frame diagnostic](nomad-nine.json).** Revision `560d8ce`, Python 3.14.8, PyTorch 2.14.1+cu130, RTX 4090 Laptop. Fused PyTorch SDPA matched the explicit reference within 0.00363, including trimmed padding. Both checkpoint attention layers ran. The CUDA FP32 VAE encoded both branches and decoded the inactive frame. The nine-frame mask unpacked to frames 1, 4 and 7. Four UniPC steps with both guidance branches took 10.363 s including transformer load. Learned decode produced nine distinct frames. The circle looked warm gray, not copper.
+
+Copy back the printed `generated.rgb` and verify its SHA-256. Place the matching chart and mask alongside it. Encode the RGB master at 16 fps with the pinned FFmpeg and run the [checker](wan_qc.py) without `--preview` for the diagnostic. Use `preview` instead of `diagnostic` in the launch command only after verifying the short run. Keep each result in a new private `RUN` directory:
+
+```sh
+"$BATON_HOME/tools/ffmpeg" -nostdin -v error -xerror -threads 2 -filter_threads 2 \
+  -f rawvideo -pix_fmt rgb24 -s 832x480 -r 16 -i "$RUN/generated.rgb" \
+  -threads 2 -c:v libx264rgb -crf 0 "$RUN/generated.mp4"
+```
+
+### Five-second result
+
+**[Execution complete, edit rejected on inspection](nomad-preview.json).** The request was “Change the moving circle to matte copper.” Wan made a smaller, cream-colored disk. Across 120 frames its bright region measured 130–137 pixels wide against a 193-pixel original. The center differed by up to 9.37 pixels. A faint outline of the original circle remains in the feathered composite. These measurements use the chart's contrasting colors, not a general shape detector or a human rating.
+
+- **Playback:** open `$R/nomad.f473W46w/preview02-qc/composite.mp4` for the masked result or `generated-preview.mp4` and `generated-preview.webm` in the same directory for the raw generation without padding. Chromium 158 played all three to the end and sought to the midpoint without a decode error. `contact.png` shows parent, generation and composite at frames 0, 30, 60, 90 and 119.
+- **Runtime:** after a busy-lock timeout, the next admitted job ran from 22:49:29 to 23:17:46 UTC. The 832×480 input needed no resize. FP32 conditioning took 36.381 s. Fifty UniPC steps (100 guidance evaluations, shift 3, guidance 5, seed 17) took 1,583.175 s including transformer load. Learned decode took 32.747 s. Peak PyTorch allocation was 10,933,465,600 bytes. The unit peaked at 11,145,760,768 bytes of RAM with zero swap. This one shot excludes the separate Atlas text stage, transfer and QC. It is not a batch benchmark.
+- **Preservation:** the lossless RGB master decoded exactly to all 81 generated frames. Raw generation changed 53,712,509 exterior sRGB8 channel samples. After mapping to 120 project frames, the four stored RGB16 variants preserved all 541,741,830 zero-alpha channel samples. This includes the same patch over a graded parent. It does not imply equality after lossy encoding.
+
+Keep the profile disabled. The run did not test occlusion, references, joint depth and edge control, application approvals or finalization. Test an explicit copper appearance and size reference on the short chart before spending another full schedule. Treat it as a new profile.
 
 ### Checking five-second playback
 

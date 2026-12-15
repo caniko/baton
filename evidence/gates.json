@@ -25,7 +25,7 @@
   },
   "fixture_inventory": "evidence/FO-032/fixtures.sha256",
   "commands": "IMPLEMENTATION_STATUS.md",
-  "notes": "Repo-relative paths. The checkpoint and local-pilot environment describe pre-migration application tests. See FO-002/qualification.md for the separate 2026-12-15 prerequisite probe and CPU diagnostic. Fixture decisions are automated. Independent PASS covers S1 only. Partial observations do not pass a blocked gate.",
+  "notes": "Repo-relative paths. The checkpoint and local-pilot environment describe pre-migration application tests. See FO-002/qualification.md for the separate 2026-12-15 prerequisite probe, CPU diagnostic and Nomad CUDA runs. Fixture decisions are automated. Independent PASS covers S1 only. Partial observations do not pass a blocked gate.",
   "benchmarks": {
     "zero_collateral_damage": [
       "G12",
@@ -74,12 +74,13 @@
         "tests/test_clock.py",
         "tests/test_media.py",
         "evidence/FO-032/pytest.log",
+        "evidence/FO-002/nomad-preview.json",
         "evidence/FO-002/qualification.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "VFR/B-frame presentation and final hold verified. No qualified model cadence round trip."
+      "observation": "VFR/B-frame presentation and final hold verified. The offline chart discarded one native pad and mapped 80 frames at 16 fps to 120 at 24 fps. No qualified application model round trip."
     },
     "G04": {
       "title": "Source audio offsets and codec priming",
@@ -200,12 +201,13 @@
         "evidence/FO-032/pytest.log",
         "evidence/FO-032/external-protocol.md",
         "evidence/FO-002/cpu-nine.json",
+        "evidence/FO-002/nomad-preview.json",
         "evidence/FO-002/qualification.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "The offline Wan diagnostic preserved all exterior RGB16 samples on 14 project frames, including a zero-mask identity check. No application final or out-of-range frames tested with a generated edit."
+      "observation": "The offline diagnostic and five-second preview preserved every exterior RGB16 sample across four variants, including zero-mask identity. No application final or out-of-range frames tested with a generated edit."
     },
     "G13": {
       "title": "Feathered masks and chained-parent correctness",
@@ -215,12 +217,13 @@
         "evidence/FO-032/pytest.log",
         "evidence/FO-032/external-protocol.md",
         "evidence/FO-002/cpu-nine.json",
+        "evidence/FO-002/nomad-preview.json",
         "evidence/FO-002/qualification.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "The same generated patch preserved all 15,439,356 exterior samples per feathered variant on original and graded parents. No approved support, upscaling or two chained model edits."
+      "observation": "The preview preserved all 132,309,219 exterior samples per feathered variant on original and graded parents. A faint rim remains within support. No approved support, upscaling or two chained model edits."
     },
     "G14": {
       "title": "Deterministic transform identity and reproducibility",
@@ -244,12 +247,13 @@
         "evidence/FO-032/pytest.log",
         "evidence/FO-002/qualification.md",
         "evidence/FO-002/cpu-nine.json",
+        "evidence/FO-002/nomad-preview.json",
         "evidence/FO-002/controls.log"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "Draft windows cover every core once. The reader preserved 81 native frame IDs including padding. Nine generated frames mapped to 14 project frames. No complete generated window, padded short shot or multi-window boundary test."
+      "observation": "Draft windows cover every core once. Nine generated frames mapped to 14 project frames. A full 81-frame model window including the pad mapped to exactly 120 project frames offline. No padded short shot or multi-window boundary test."
     },
     "G16": {
       "title": "Temporal seams and structural failures",
@@ -404,12 +408,13 @@
       "artifacts": [
         "baton/qualification.py",
         "evidence/FO-032/external-protocol.md",
+        "evidence/FO-002/nomad-preview.json",
         "evidence/FO-002/qualification.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "No qualified deployment or preauthorized resource envelope. Zero real batches; arithmetic tests do not count."
+      "observation": "Zero real batches. A single offline chart took 1,583.175 s for denoising alone. No qualified deployment or preauthorized batch envelope. Arithmetic tests do not count."
     },
     "G28": {
       "title": "Blind mixed-source style cohesion",
@@ -464,13 +469,15 @@
         "evidence/FO-002/wan-probe.log",
         "evidence/FO-002/wan-cpu.log",
         "evidence/FO-002/cpu-nine.json",
+        "evidence/FO-002/nomad-nine.json",
+        "evidence/FO-002/nomad-preview.json",
         "evidence/FO-002/weights.sha256",
         "evidence/FO-032/external-protocol.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "Application SAM and isolated depth ran on ROCm. All eight Wan files verified. After block-zero GPU attention and a single-frame CPU VAE check, the offline CPU diagnostic completed UMT5, masked conditioning, all four steps and learned decode. No full preview, combined controls, application generation recovery or complete license review."
+      "observation": "Application SAM and isolated depth ran on ROCm. All eight Wan files verified. Atlas completed the CPU diagnostic. Nomad completed both CUDA schedules with separately encoded Atlas text, but the full preview changed color and size incorrectly. No combined controls, application generation recovery or complete license review."
     },
     "G32": {
       "title": "Fresh deployment and evidence-based release status",

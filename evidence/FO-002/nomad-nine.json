@@ -1,0 +1,481 @@
+{
+  "schema_version": "1.1.0",
+  "record_kind": "generation_attempt",
+  "status": "complete",
+  "attempt_id": "nomad-wan-diag02-20261215",
+  "task_id": "BC-005",
+  "created_at_utc": "2026-12-15T22:37:48+00:00",
+  "started_at_utc": "2026-12-15T22:37:48+00:00",
+  "finished_at_utc": "2026-12-15T22:38:47+00:00",
+  "profile_role": "diagnostic",
+  "is_mock": false,
+  "is_synthetic_source": true,
+  "is_actual_generation": true,
+  "runtime": {
+    "host": "nomad",
+    "gpu": "NVIDIA GeForce RTX 4090 Laptop GPU, device 0, SM 8.9",
+    "application_commit": "560d8ceb7807192bcba6d6139f38bbfc1d7b056b0926e1413cca034dfc11e490",
+    "dirty_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worker_commit": "560d8ceb7807192bcba6d6139f38bbfc1d7b056b0926e1413cca034dfc11e490",
+    "environment_id": "0bx6bcy5bvcggaglsqh18c99al2jlf59-baton-cuda-python",
+    "nix_lock_sha256": "3b53702ea1bd60f9ccda6e8a64a56f44e4ef989634aabc2f6426a3d969e9bd6d",
+    "pytorch_version": "2.14.1+cu130",
+    "torch_version_hip": null,
+    "torch_version_cuda": "13.0",
+    "driver_version": "620.73.04",
+    "attention_backend": "wan_probe.sdpa, PyTorch fused Flash SDPA, batch one, global, noncausal BF16 with padded keys trimmed",
+    "imported_module_paths": [
+      "/nix/store/b7ckn7m85gsw1pxyna0m2lznb1mv598c-python3-3.14.8-env/lib/python3.14/site-packages/torch/__init__.py",
+      "/nix/store/b7ckn7m85gsw1pxyna0m2lznb1mv598c-python3-3.14.8-env/lib/python3.14/site-packages/numpy/__init__.py",
+      "/nix/store/b7ckn7m85gsw1pxyna0m2lznb1mv598c-python3-3.14.8-env/lib/python3.14/site-packages/transformers/__init__.py",
+      "/nix/store/b7ckn7m85gsw1pxyna0m2lznb1mv598c-python3-3.14.8-env/lib/python3.14/site-packages/diffusers/__init__.py",
+      "/tmp/nomad-overlay/decord/__init__.py",
+      "/tmp/wan/__init__.py",
+      "/tmp/wan/modules/t5.py"
+    ],
+    "code_revisions": [
+      "Wan-Video/Wan2.1@9737cba9c1c3c4d04b33fcad41c111989865d315",
+      "Wan-AI/Wan2.1-VACE-1.3B@574e6a744642ce3bee319afc31496b88bde8aac4",
+      "facebookresearch/sam2@2b90b9f5ceec907a1c18123530e92e794ad901a4 (prior tracking only)",
+      "Canix admission: 1db2cc435fc0c8c6e2b95a52801ee213b4e873b0 included in switch 20261215T220541-7cd8cb"
+    ],
+    "weight_config_tokenizer_assets": [
+      {
+        "path": "wan/Wan2.1_VAE.pth",
+        "bytes": 507609880,
+        "sha256": "38071ab59bd94681c686fa51d75a1968f64e470262043be31f7a094e442fd981"
+      },
+      {
+        "path": "wan/config.json",
+        "bytes": 349,
+        "sha256": "e19df24acf3f440e0aea37d299f22b96f88d164f3349ae696daecd960a35ab1e"
+      },
+      {
+        "path": "wan/diffusion_pytorch_model.safetensors",
+        "bytes": 7146067848,
+        "sha256": "c46a6f5f7d32c453c3983bbc59761ea41cd02ad584fb55d1a7ee2b76145847a2"
+      },
+      {
+        "path": "wan/google/umt5-xxl/special_tokens_map.json",
+        "bytes": 6623,
+        "sha256": "7b8a9f5040adb67b5805abdfd42c1f8d0f3d0e711f10726580eb3789cd0ad61d"
+      },
+      {
+        "path": "wan/google/umt5-xxl/spiece.model",
+        "bytes": 4548313,
+        "sha256": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458"
+      },
+      {
+        "path": "wan/google/umt5-xxl/tokenizer.json",
+        "bytes": 16837417,
+        "sha256": "6e197b4d3dbd71da14b4eb255f4fa91c9c1f2068b20a2de2472967ca3d22602b"
+      },
+      {
+        "path": "wan/google/umt5-xxl/tokenizer_config.json",
+        "bytes": 61728,
+        "sha256": "ed9a3a8b0faa71a70a32847e0435fe036e6e112d4df4edb7bb48a921e344dc05"
+      },
+      {
+        "path": "wan/models_t5_umt5-xxl-enc-bf16.pth",
+        "bytes": 11361920418,
+        "sha256": "7cace0da2b446bbbbc57d031ab6cf163a3d59b366da94e5afe36745b746fd81d"
+      }
+    ],
+    "component_dtype_placement": {
+      "text": "Separate offline Atlas CPU BF16 UMT5 pass. Reused the verified result, not a fresh encode. Tokenizer and text weights stayed on Atlas.",
+      "vae": "FP32 on CUDA, unload encoder before transformer, reload for decode",
+      "transformer": "CUDA, mixed checkpoint, BF16 autocast without cache, FP32 norms, time and head. Unload before decode."
+    },
+    "licenses_verified": false,
+    "file_sha256": {
+      "wan-cuda.sh": "013864e9016fd1baa9e86a46b31079ddbba1fc6f483c7f31ff5bfe221eb3d5ac",
+      "wan_cuda.py": "d7d370249440401095730a58bf3dbf72714361aaa06a159a7533bdf19eaae253",
+      "wan_cpu.py": "92198e3cd1b16b8593c12443588eaf81acb48d7594fefbec991d0688c4d3111b",
+      "wan_probe.py": "bf48b0ba3cbebba7e271b755b7c2cd55869f50df3a3c0b5e7867128369915741",
+      "wan_qc.py": "6c7ba7ca120e653eec04741b67d1a74ec90affa7d8e67eed4d7d68740d927821",
+      "weights.sha256": "65c75fe5bd7d78ea3598887152859314017459290283f3a4d7b0d43f26f2fcfa"
+    },
+    "inputs": {
+      "nomad-input/checksums.sha256": {
+        "path": ".work/qualification/2026-12-15-wan/nomad-input/checksums.sha256",
+        "sha256": "7026c35e0a8ceb29d37f5be104aa6b7af9123bd92874b919eb1f7fc1575ee26c"
+      },
+      "nomad-overlay.sha256": {
+        "path": ".work/qualification/2026-12-15-wan/nomad-overlay.sha256",
+        "sha256": "1a5b8dccee9a4814a3c84976eb19dda273ee637a9ff7b3b17254bff90a490d73"
+      },
+      "nomad-input/prompt.safetensors": {
+        "path": ".work/qualification/2026-12-15-wan/nomad-input/prompt.safetensors",
+        "sha256": "5e765467d214968e37f7adf4c9c87c6f934172a87b848c28aae042660df4a8ba"
+      },
+      "prompt-stage-capped.log": {
+        "path": ".work/qualification/2026-12-15-wan/prompt-stage-capped.log",
+        "sha256": "ce94b7994c50b871330ef41ab21af57a32281d89c62faef0e90c5fe209b2e61f"
+      }
+    },
+    "run_log": {
+      "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02.log",
+      "sha256": "0e0f547f09332fa2a4bab5132e67890cd0a09e8665894a2e46f03d1b172411b7"
+    },
+    "worker_python": "3.14.8",
+    "versions": {
+      "torch": "2.14.1+cu130",
+      "numpy": "2.5.3",
+      "transformers": "5.22.1",
+      "diffusers": "0.42.1",
+      "decord": "0.6.0"
+    },
+    "source_hashes": {
+      "wan": "49094fbb943955cfdb7fa12657d56e4443ed77afcdf601c13124d7df3ed16f80",
+      "input_manifest": "7026c35e0a8ceb29d37f5be104aa6b7af9123bd92874b919eb1f7fc1575ee26c",
+      "overlay_manifest": "1a5b8dccee9a4814a3c84976eb19dda273ee637a9ff7b3b17254bff90a490d73"
+    },
+    "system": "2r028haga8q19vgvahslvndpvci6rx4z-nixos-system-nomad-27.05.20261129.e713fda"
+  },
+  "admission": {
+    "allocation_id": "canix-adjacent-baton-1797374268447948650.service",
+    "owner": "Canix compute, canix-adjacent-baton.slice",
+    "concurrency": 1,
+    "gpu_memory_limit_bytes": 14759509360,
+    "host_memory_limit_bytes": 17179869184,
+    "load_timeout_seconds": 120,
+    "no_progress_timeout_seconds": 300,
+    "whole_job_timeout_seconds": 600,
+    "swap_limit_bytes": 0,
+    "host_memory_peak_bytes": 10468401152,
+    "swap_peak_bytes": 0,
+    "gpu_limit_scope": "PyTorch allocator only (88% of CUDA-reported total)",
+    "cuda_free_bytes": 16515137536,
+    "cuda_total_bytes": 16772169728,
+    "network": "Isolated loopback, HF offline",
+    "limits": "Exclusive GPU lease plus measured Infernix admission. 300 s per guidance evaluation and full VAE stage, 90 s for one-frame VAE, 60 s each for attention and reader, 30 s raw save. Whole-job deadline applies to the CUDA subprocess.",
+    "command": "canix host compute run --nomad-only --project baton --memory 16GiB --wait=90s -- bash evidence/FO-002/wan-cuda.sh $STAGE diagnostic"
+  },
+  "recipe": {
+    "primitive": "localized_edit",
+    "recipe_id": "wan-vace-1.3b",
+    "profile_id": "nomad-cuda-832x480-9f-unipc4",
+    "profile_sha256": "4b34d97edb8e2ad5976ddcddccb49052494f615b1adca7cef7e2f5144c280c13",
+    "scheduler": "FlowUniPCMultistepScheduler",
+    "steps": 4,
+    "guidance": 5,
+    "seed": 17,
+    "prompt_sha256": "08c8cc46db2fca1ffe68a019029a301d2d0e4452e02e1307943da7228b1cae12",
+    "source_parent_sha256": "003864e3efa106d3713c9f59700a5983067538ddbd11188b841795b3e4409fe0",
+    "effective_matte_sha256": "d1e9677dcd9602d77d2bd8ce6dd1d56ef6b1c42e99a912fa36bc677627f7b5f2",
+    "reference_sha256": [],
+    "control_sha256": [
+      "1f52ccdae1e5ece48ade7ee38169a3e282121a5bcb5c23af3760b3d6bddaf953"
+    ],
+    "consumed_controls": [
+      "SAM binary mask; no references, depth or edges"
+    ],
+    "mask_white_means_generated_verified": true,
+    "native_width": 832,
+    "native_height": 480,
+    "native_fps_num": 16,
+    "native_fps_den": 1,
+    "native_frame_count": 9,
+    "post_preprocessing_tensor_shapes": {
+      "chart": [
+        3,
+        9,
+        480,
+        832
+      ],
+      "mask": [
+        1,
+        9,
+        480,
+        832
+      ],
+      "conditioning": [
+        96,
+        3,
+        60,
+        104
+      ],
+      "text": [
+        [
+          8,
+          4096
+        ],
+        [
+          126,
+          4096
+        ]
+      ]
+    },
+    "project_fps_num": 24,
+    "project_fps_den": 1,
+    "project_range_start": 0,
+    "project_range_end_exclusive": 14,
+    "project_canvas": [
+      832,
+      480
+    ],
+    "content_rectangle": [
+      0,
+      0,
+      832,
+      480
+    ],
+    "spatial_transform_id": "identity",
+    "clock_map_id": "7c040b9e570b9ca13beca3d1e3657dfc2ae0690b6dc413c2fe18b19cdfdbdb6a",
+    "color_transform_ids": [
+      "Rec.709 RGB16 via DISPLAY to full-range sRGB8",
+      "sRGB8 x 257 via REC709 to RGB16"
+    ],
+    "finalization_mode": "none; isolated chart only",
+    "prompt": "Change the moving circle to matte copper",
+    "negative_prompt_sha256": "ce96e0324e4b54ce4b6e867f669ca520952e1a34cc116543516b1897f0d3c47e",
+    "shift": 3,
+    "context_scale": 1,
+    "expansion": false,
+    "timesteps": [
+      999,
+      899,
+      749,
+      499
+    ],
+    "sample": [
+      0,
+      1,
+      3,
+      4,
+      6,
+      7,
+      9,
+      10,
+      12
+    ],
+    "crop": [
+      0,
+      0,
+      1,
+      2,
+      2,
+      3,
+      4,
+      4,
+      5,
+      6,
+      6,
+      7,
+      8,
+      8
+    ],
+    "input_sha256": {
+      "inputs/source.mp4": "5ad7d6fd46be4d805bc5e474e42f4bd343030073aadc6fe418e61bc7eed38803",
+      "inputs/chart.mp4": "9766536e68d87cf8509837c06877f1eb7733f99c7d35ab4cc302ab013adbd320",
+      "controls3/masks.gray": "a87c3999c7e46c696ca93f4374e5eda7f4c04a6160d6e0b8e0b0027ff1840d4f",
+      "controls3/mask.mp4": "79cdd99e0b5c1d1f1e85d92e6f97bf8cb2091663ae744914339477c60c994780"
+    },
+    "mask_scope": "SAM binary white selects reactive pixels. Unpacked channels checked against nearest-exact native frame centers. Dilation 1, feather 3 only at composite. No human approval.",
+    "model_input_sha256": "8306d70c7280cfb87ddc278fa123e24978a757556d4e7f7370c41a95f329cfb3"
+  },
+  "hypothesis": "The localized chart profile fits the admitted mobile CUDA worker with offline text staging and sequential model placement.",
+  "change_from_prior_attempt": "After lock contention and natural release, use the admitted Nomad CUDA runtime with the frozen Atlas text tensors.",
+  "stages": {
+    "text_encoding": {
+      "status": "complete_on_atlas_reused",
+      "elapsed_ms": 14803,
+      "peak_gpu_allocated_bytes": 0,
+      "peak_gpu_reserved_bytes": 0,
+      "error": null
+    },
+    "input_conditioning_vae": {
+      "status": "complete",
+      "elapsed_ms": 4105,
+      "peak_gpu_allocated_bytes": 6948455936,
+      "peak_gpu_reserved_bytes": 8239710208,
+      "error": null
+    },
+    "full_diagnostic_or_preview_denoising": {
+      "status": "complete",
+      "elapsed_ms": 10363,
+      "peak_gpu_allocated_bytes": 7706689024,
+      "peak_gpu_reserved_bytes": 8260681728,
+      "error": null
+    },
+    "learned_output_vae": {
+      "status": "complete",
+      "elapsed_ms": 3854,
+      "peak_gpu_allocated_bytes": 8363573760,
+      "peak_gpu_reserved_bytes": 12759072768,
+      "error": null
+    },
+    "save_and_probe": {
+      "status": "complete",
+      "elapsed_ms": null,
+      "peak_gpu_allocated_bytes": null,
+      "peak_gpu_reserved_bytes": null,
+      "error": null,
+      "raw_save_ms": 10
+    },
+    "canonical_composite": {
+      "status": "complete",
+      "elapsed_ms": null,
+      "peak_gpu_allocated_bytes": null,
+      "peak_gpu_reserved_bytes": null,
+      "error": null
+    },
+    "attention": {
+      "status": "complete",
+      "elapsed_ms": 837,
+      "peak_gpu_allocated_bytes": 142210560,
+      "peak_gpu_reserved_bytes": 171966464,
+      "error": null
+    },
+    "one_frame_vae": {
+      "status": "complete",
+      "elapsed_ms": 1487,
+      "peak_gpu_allocated_bytes": 3675752960,
+      "peak_gpu_reserved_bytes": 4695523328,
+      "error": null
+    }
+  },
+  "outputs": {
+    "raw_generated_artifacts": [
+      {
+        "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02/generated.rgb",
+        "sha256": "1e753579470f6cc9b4371505776e8cebb8873bd466a15eaad05389de754330c7"
+      },
+      {
+        "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02/generated.mp4",
+        "sha256": "16bb532bfb490e1d3e4aa70066a2d90fccc0e8494b6f03e265c285df262a8b83"
+      }
+    ],
+    "canonical_frame_hashes": [
+      "9c3cf47db2996f7df8f72ec0472985e86ec609a394e3b4eaafff117c0dcc53ac",
+      "9def5d23c0ebd75d737cdc098a0beff2d0c02c1c6cfcd8994c1a9d28b34edae5",
+      "969dd76a1f0bff4c2ab684f66688d0d7bfdbbecd37285956cc3476c6fd0b2eb7",
+      "e98ce286c7e8a27ee2a03df6c59b5fe1b2528957452bbae2c2f1768d790905a9",
+      "65df153036c062a1254e39ba1304e6fe2b1985f9a590d30132d1aba160fabf26",
+      "fccb6cbb3636e71c8262142d340f915de1c3748787cf8277c21f8f6578cb4a87",
+      "5736d38c5c12a9c7033ee2d4fe62a981164b2fa16a6222f6f14c0613f7248c2e",
+      "046f8fa3e749025b9692f2d8fdd2b46a29971b4bb08f8ef25954b9337e967b57",
+      "381ed5b8c86b5dfe7135a7394cbf28b9c0182fe2c260257c4ab6f3226ed64621",
+      "a26c02ab87d2dd582aea148702feb726ae3c0bf7a62be8251d2c5b0fed5220ac",
+      "fa079eabf46ac8f427cd937de3a7e16d968dad1fc66034d36cdb3cdd20a7e79f",
+      "dce7fdef953d33d2474bd309d92ca179b004b2c8c7b9638051193ea08353b758",
+      "ba975252bd4bf75fdc28157a150001a37437809da5296116bc834625c6d6bc7e",
+      "27d10db744089b5fb991bc6bdfb5a52783d978a9ab3b78d6c8cd665e9bb75029"
+    ],
+    "proxy": {
+      "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02-qc/composite.mp4",
+      "sha256": "2c30784ada8d2cd378f6eeaea3fdb786282fcb422f4c05c958b16c8cd07ff667"
+    },
+    "contact_sheet": {
+      "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02-qc/contact.png",
+      "sha256": "39080902748376ab7916bbe0f4c10745550d64ee506118b120287a6732b98548"
+    },
+    "media_probe": {
+      "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02-media.log",
+      "sha256": "9958bca577bf571a1420e0a37abb1d0cbd9326d2561333d0488f07bfefd6c0bb"
+    },
+    "actual_project_frame_count": 14,
+    "canonical_audio_sample_count": 0,
+    "playable_generation": [
+      {
+        "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02-qc/generated-preview.mp4",
+        "sha256": "e55edaf9df5dc615f17ed93499a53a8e4abcc6780d1e6c3003cfa529dd45af1e"
+      },
+      {
+        "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02-qc/generated-preview.webm",
+        "sha256": "7a7749bd9d504fad9e4bc4ca9c591035004f5e4cae0d75efc68bf3b9e9e7b0e0"
+      }
+    ],
+    "duration": "9/16 s native, 14/24 s composite. No audio.",
+    "qc": {
+      "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02-qc/qc.json",
+      "sha256": "205a2184f121501fb4a3d9b2d58bf95ba763ade972cf81f3f9862981eaae8c19"
+    },
+    "assessment": {
+      "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02-qc/assessment.json",
+      "sha256": "d043f8162af819525c28c856170365394ce7122f92a01620dbc6f220950df834"
+    },
+    "canonical_rgb16": {
+      "zero": {
+        "exterior_samples": 16773120,
+        "mismatches": 0,
+        "changed_samples": 0
+      },
+      "binary": {
+        "exterior_samples": 15561030,
+        "mismatches": 0,
+        "changed_samples": 1212090
+      },
+      "feather": {
+        "exterior_samples": 15439356,
+        "mismatches": 0,
+        "changed_samples": 1331602
+      },
+      "graded_feather": {
+        "exterior_samples": 15439356,
+        "mismatches": 0,
+        "changed_samples": 1333762
+      }
+    },
+    "raw_native_exterior_srgb8_changed_samples": 9041060,
+    "playback_check": {
+      "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag02-chromium.log",
+      "sha256": "723b30f5fc679ccb65f65d9e04c54e2a5bcf0ba2292fd9c36a6c5907edb79969"
+    }
+  },
+  "acceptance": {
+    "runtime_complete": "pass",
+    "semantic_edit": "not_human_reviewed",
+    "temporal_quality": "not_human_reviewed",
+    "outside_support_equality": "pass_offline_only",
+    "outside_support_mismatch_count": 0,
+    "outside_support_max_abs_diff": 0,
+    "source_hashes_unchanged": true,
+    "product_integration": "not_run",
+    "proxy_acceptance_id": null,
+    "final_acceptance_id": null,
+    "human_reviewer": null,
+    "inspection": "The circle is warm gray with a soft edge. It does not read as matte copper. No human approval."
+  },
+  "timing": {
+    "dispatch_to_scrubbable_ms": null,
+    "machine_path_ms": null,
+    "user_wall_ms": null,
+    "human_pause_ms": null,
+    "machine_path_overlap_accounting": "UTC times cover the admitted launch through raw save on Nomad. Text, admission queue, transfer, validation and playback are separate. Denoising includes transformer load. Output VAE memory peak includes save."
+  },
+  "cost": {
+    "policy_id": "local-only",
+    "quote_id": null,
+    "authorization_id": null,
+    "actual_cost": 0,
+    "currency": "USD",
+    "paid_external_execution": false
+  },
+  "failure_classification": null,
+  "next_action": "Qualify the full 81-frame, 50-step schedule.",
+  "qualification_claims": [
+    "Short diagnostic complete with separately staged Atlas text and Nomad CUDA."
+  ],
+  "profile_digest_method": "SHA-256 of recipe with profile_sha256 null, sorted compact JSON (ensure_ascii=True)",
+  "before_execution": [
+    {
+      "allocation": "canix-adjacent-baton-1797373562900408639.service",
+      "status": "GPU busy, no inference",
+      "reason": "deployed worker refused busy GPU",
+      "log": {
+        "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/preflight.log",
+        "sha256": "ca001123b0d7c882832f08d3a9f57eac1768a2ae579ba2d7b2632e4466b73315"
+      }
+    },
+    {
+      "allocation": "canix-adjacent-baton-1797373798108282247.service",
+      "status": "GPU busy, no inference",
+      "reason": "180 s wait for exclusive GPU lease expired",
+      "log": {
+        "path": ".work/qualification/2026-12-15-wan/nomad.f473W46w/diag01.log",
+        "sha256": "c25cd4505468452be7cced1ab58dbcead34c4e75ac2b19c7d93746d41f3a310a"
+      }
+    }
+  ]
+}

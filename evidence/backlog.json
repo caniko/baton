@@ -29,6 +29,10 @@
       "evidence/FO-002/wan_cpu.py",
       "evidence/FO-002/wan-cpu.log",
       "evidence/FO-002/cpu-nine.json",
+      "evidence/FO-002/wan-cuda.sh",
+      "evidence/FO-002/wan_cuda.py",
+      "evidence/FO-002/nomad-nine.json",
+      "evidence/FO-002/nomad-preview.json",
       "evidence/FO-002/controls.log"
     ]
   },
@@ -45,6 +49,8 @@
       "evidence/FO-002/controls.log",
       "evidence/FO-002/wan_qc.py",
       "evidence/FO-002/cpu-nine.json",
+      "evidence/FO-002/nomad-nine.json",
+      "evidence/FO-002/nomad-preview.json",
       "evidence/FO-032/external-protocol.md"
     ]
   },
