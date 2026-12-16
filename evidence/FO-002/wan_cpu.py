@@ -112,22 +112,25 @@ class Conditioning(WanVace):
         self.vae_stride = PROFILE["vae_stride"]
         self.vae = WanVAE(vae_pth=str(weights / PROFILE["vae_checkpoint"]), device=device)
 
-    def encode(self, rgb, mask):
-        z = self.vace_encode_frames([rgb], [None], masks=[mask])
-        m = self.vace_encode_masks([mask])
+    def encode(self, rgb, mask, ref_images=None):
+        refs = ref_images if ref_images else None
+        ref_count = len(refs) if refs is not None else 0
+        z = self.vace_encode_frames([rgb], [refs], masks=[mask])
+        m = self.vace_encode_masks([mask], [refs])
         context = self.vace_latent(z, m)[0]
         count = mask.shape[1]
         depth = (count + 3) // 4
-        assert context.shape == (96, depth, 60, 104) and torch.isfinite(context).all()
-        assert not torch.equal(context[:16], context[16:32])
+        assert context.shape == (96, ref_count + depth, 60, 104) and torch.isfinite(context).all()
+        assert not torch.equal(context[:16, ref_count:], context[16:32, ref_count:])
+        if ref_count:
+            assert torch.equal(context[32:, :ref_count], torch.zeros_like(context[32:, :ref_count]))
         # Undo 8x8 channel packing and independently check the nearest-exact frame centers.
         indices = [(2 * i + 1) * count // (2 * depth) for i in range(depth)]
-        recovered = context[32:].reshape(8, 8, depth, 60, 104).permute(2, 3, 0, 4, 1)
+        recovered = context[32:, ref_count:].reshape(8, 8, depth, 60, 104).permute(2, 3, 0, 4, 1)
         assert torch.equal(recovered.reshape(1, depth, 480, 832), mask[:, indices])
         white = (m[0] > 0.5).sum((0, 2, 3)).tolist()
-        print("conditioning", list(context.shape), context.dtype, white)
+        print("conditioning", list(context.shape), context.dtype, "refs", ref_count, white)
         return context
-
 
 def transformer(weights, device):
     config = json.loads((weights / "config.json").read_bytes())
@@ -148,7 +151,17 @@ def transformer(weights, device):
     return net
 
 
-def denoise(context, texts, weights, steps):
+def denoise(
+    context,
+    texts,
+    weights,
+    steps,
+    *,
+    shift=16.0,
+    guidance=5.0,
+    seed=17,
+    context_scale=1.0,
+):
     device = context.device
     shape = (16, *context.shape[1:])
     with stage("transformer-load", 120):
@@ -156,11 +169,22 @@ def denoise(context, texts, weights, steps):
         scheduler = FlowUniPCMultistepScheduler(
             num_train_timesteps=1000, shift=1, use_dynamic_shifting=False
         )
-        scheduler.set_timesteps(steps, device=device, shift=3)
-        generator = torch.Generator(device=device).manual_seed(17)
+        scheduler.set_timesteps(steps, device=device, shift=shift)
+        generator = torch.Generator(device=device).manual_seed(seed)
         latent = torch.randn(shape, generator=generator, dtype=torch.float32, device=device)
         assert len(scheduler.timesteps) == steps
-        print("UniPC", scheduler.timesteps.tolist(), "guidance 5 shift 3 seed 17 scale 1")
+        print(
+            "UniPC",
+            scheduler.timesteps.tolist(),
+            "guidance",
+            guidance,
+            "shift",
+            shift,
+            "seed",
+            seed,
+            "scale",
+            context_scale,
+        )
     for t in scheduler.timesteps:
         predictions = []
         for branch, embedding in zip(("positive", "negative"), texts, strict=True):
@@ -176,20 +200,19 @@ def denoise(context, texts, weights, steps):
                     vace_context=[context],
                     context=[embedding],
                     seq_len=shape[1] * 30 * 52,
-                    vace_context_scale=1.0,
+                    vace_context_scale=context_scale,
                 )[0]
                 assert pred.shape == shape and torch.isfinite(pred).all()
                 predictions.append(pred)
         positive, negative = predictions
         assert not torch.equal(positive, negative)
-        guided = negative + 5 * (positive - negative)
+        guided = negative + guidance * (positive - negative)
         latent = scheduler.step(
             guided[None], t, latent[None], return_dict=False, generator=generator
         )[0][0]
         assert torch.isfinite(latent).all()
         print("step", t.item(), "latent std", latent.std().item())
     return latent
-
 
 @torch.inference_mode()
 def main():
@@ -211,7 +234,9 @@ def main():
         assert torch.isfinite(decoded).all() and decoded.std() > 0
         print("decoded", list(decoded.shape), decoded.dtype, decoded.std().item())
     with stage("save", 30), open("/generated.rgb", "wb") as out:
-        frames = ((decoded + 1) * 127.5).round().byte().permute(1, 2, 3, 0).contiguous().numpy()
+        frames = (
+            ((decoded + 1) * 127.5).round().clamp(0, 255).byte().permute(1, 2, 3, 0).contiguous().numpy()
+        )
         hashes = set()
         for i, frame in enumerate(frames):
             digest = hashlib.sha256(frame).hexdigest()

@@ -33,7 +33,9 @@
       "evidence/FO-002/wan_cuda.py",
       "evidence/FO-002/nomad-nine.json",
       "evidence/FO-002/nomad-preview.json",
-      "evidence/FO-002/controls.log"
+      "evidence/FO-002/prepare_fidelity_inputs.py",
+      "evidence/FO-002/controls.log",
+      "baton/generative.py"
     ]
   },
   "FO-003": {
@@ -51,6 +53,9 @@
       "evidence/FO-002/cpu-nine.json",
       "evidence/FO-002/nomad-nine.json",
       "evidence/FO-002/nomad-preview.json",
+      "evidence/FO-002/prepare_fidelity_inputs.py",
+      "baton/generative.py",
+      "tests/test_p2_generative.py",
       "evidence/FO-032/external-protocol.md"
     ]
   },
@@ -63,7 +68,9 @@
     "evidence": [
       "evidence/FO-004/spike.json",
       "evidence/FO-004/workflow.log",
+      "evidence/FO-004/resolve-headless-verify.json",
       "tests/test_workflow.py",
+      "tests/test_p2_generative.py",
       "evidence/FO-032/external-protocol.md"
     ]
   },
@@ -319,6 +326,8 @@
     ],
     "status": "blocked",
     "evidence": [
+      "baton/generative.py",
+      "tests/test_p2_generative.py",
       "evidence/FO-002/qualification.md",
       "evidence/FO-032/external-protocol.md"
     ]
@@ -334,6 +343,8 @@
     ],
     "status": "blocked",
     "evidence": [
+      "baton/generative.py",
+      "tests/test_p2_generative.py",
       "evidence/FO-002/qualification.md",
       "evidence/FO-032/external-protocol.md"
     ]
@@ -347,7 +358,9 @@
     ],
     "status": "blocked",
     "evidence": [
+      "baton/generative.py",
       "tests/test_clock.py",
+      "tests/test_p2_generative.py",
       "evidence/FO-032/external-protocol.md",
       "evidence/FO-032/pytest.log"
     ]
