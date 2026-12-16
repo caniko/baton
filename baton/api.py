@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, Header, Request, Response
+from fastapi import APIRouter, Body, Depends, FastAPI, Header, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -16,9 +16,12 @@ from . import contracts as dto
 from . import db
 from . import domain as d
 from .clock import RATES
-from .pixels import DISPLAY, png, read_png
+from .color import COLOR_SPACES, to_display_srgb8
+from .media import waveform_peaks
+from .pixels import png, read_png
 from .sam import configured
 from .store import HOME, LIMIT, SCRATCH, Problem, digest, publish, require, sha, uid, verified
+from .studio import ensure_lineage, export_studio_brief, import_lineage, import_studio_brief
 
 PORT = int(os.getenv("BATON_PORT", "8765"))
 ORIGIN = f"http://127.0.0.1:{PORT}"
@@ -58,7 +61,13 @@ Rev = Annotated[int, Header(alias="If-Match", ge=1)]
 @app.exception_handler(Problem)
 async def problem(request: Request, e: Problem):
     return JSONResponse(
-        dict(code=e.code, message=e.message, details=[], retryable=False, correlation_id=uid()),
+        {
+            "code": e.code,
+            "message": e.message,
+            "details": [],
+            "retryable": False,
+            "correlation_id": uid(),
+        },
         status_code=e.status,
     )
 
@@ -89,17 +98,19 @@ def capabilities():
         live = db.sql(
             c, "SELECT EXISTS (SELECT 1 FROM workers WHERE heartbeat>now()-interval '30 seconds')"
         ).scalar()
-    return dict(
-        rates=RATES,
-        worker=live,
-        tracking=configured(),
-        profile=d.PROFILE,
-        unavailable=d.BLOCKED,
-        external=False,
-        limit=LIMIT,
-        free=shutil.disk_usage(HOME).free,
-        release="pilot_incomplete",
-    )
+    return {
+        "rates": RATES,
+        "color_spaces": sorted(COLOR_SPACES),
+        "export_modes": ["review_archive", "selected_only"],
+        "worker": live,
+        "tracking": configured(),
+        "profile": d.PROFILE,
+        "unavailable": d.BLOCKED,
+        "external": False,
+        "limit": LIMIT,
+        "free": shutil.disk_usage(HOME).free,
+        "release": "pilot_incomplete",
+    }
 
 
 def state(p):
@@ -111,7 +122,7 @@ def state(p):
 def projects():
     with db.engine.connect() as c:
         return [
-            dict(id=r.id, name=r.name)
+            {"id": r.id, "name": r.name}
             for r in db.sql(
                 c,
                 """SELECT id,convert_from(payload,'UTF8')::jsonb->>'name' AS name
@@ -138,7 +149,7 @@ def read_project(project_id: str):
             "SELECT id,kind,state,stage,error,created,updated,canceled FROM jobs WHERE project=:p ORDER BY created DESC",
             p=project_id,
         ).mappings()
-        return dict(**s, jobs=[dict(j) for j in jobs], budget=db.budget(c, project_id))
+        return {**s, "jobs": [dict(j) for j in jobs], "budget": db.budget(c, project_id)}
 
 
 @api.patch("/projects/{project_id}", response_model=dto.Receipt)
@@ -176,6 +187,38 @@ def delete(project_id: str, x: dto.Delete, key: Key, rev: Rev):
             require(not active, "Resolve active work first", "submission_unknown", 409)
             db.sql(c, "UPDATE projects SET deleted=true WHERE id=:p", p=project_id)
     return r
+
+
+@api.post("/projects/{project_id}/lineage", response_model=dto.Receipt)
+def post_lineage(project_id: str, x: dto.LineageImport, key: Key, rev: Rev):
+    data = x.model_dump(exclude_none=True)
+    with db.mutation(key, "lineage", data, rev, project_id) as (_, s, r):
+        if s:
+            lin = import_lineage(s, data)
+            r["resource_id"] = lin["upstream_sha256"]
+    return r
+
+
+@api.get("/projects/{project_id}/lineage")
+def get_lineage(project_id: str):
+    return ensure_lineage(state(project_id))
+
+
+@api.post("/projects/{project_id}/studio-brief", response_model=dto.Receipt)
+def post_studio_brief(project_id: str, x: dto.StudioBriefImport, key: Key, rev: Rev):
+    data = x.model_dump()
+    with db.mutation(key, "studio-brief", data, rev, project_id) as (_, s, r):
+        if s:
+            brief = import_studio_brief(s, data)
+            r["resource_id"] = brief["brief_sha256"]
+    return r
+
+
+@api.get("/projects/{project_id}/studio-brief")
+def get_studio_brief(project_id: str, start_tc_frames: int = 0, drop_frame: bool | None = None):
+    return export_studio_brief(
+        state(project_id), start_tc_frames=start_tc_frames, drop_frame=drop_frame
+    )
 
 
 @api.post("/projects/{project_id}/uploads", response_model=dto.Receipt)
@@ -251,7 +294,7 @@ def complete(upload_id: str, project: str, x: dto.Complete, key: Key):
                     "revision_conflict",
                     409,
                 )
-                files.append(dict(name=row["name"], sha=row["sha"]))
+                files.append({"name": row["name"], "sha": row["sha"]})
                 db.sql(c, "UPDATE uploads SET complete=true WHERE id=:i", i=i)
             require(x.sha == files[0]["sha"], "Checksum mismatch", "output_invalid")
             r["job_ids"] = [
@@ -259,11 +302,11 @@ def complete(upload_id: str, project: str, x: dto.Complete, key: Key):
                     c,
                     project,
                     "ingest",
-                    dict(
-                        files=files,
-                        kind=x.kind,
-                        options=x.model_dump(exclude={"others", "kind", "sha"}),
-                    ),
+                    {
+                        "files": files,
+                        "kind": x.kind,
+                        "options": x.model_dump(exclude={"others", "kind", "sha"}),
+                    },
                 )
             ]
     return r
@@ -278,7 +321,7 @@ def demo(project_id: str, key: Key):
                     c,
                     project_id,
                     "ingest",
-                    dict(files=[], kind="demo", options=dto.Interpretation().model_dump()),
+                    {"files": [], "kind": "demo", "options": dto.Interpretation().model_dump()},
                 )
             ]
     return r
@@ -287,7 +330,19 @@ def demo(project_id: str, key: Key):
 @api.get("/sources/{source_id}")
 def source(source_id: str, project: str):
     src = d.get(state(project)["sources"], source_id)
-    return dict(**src, timestamp_map=json.loads(verified(src["timestamps"]).read_bytes()))
+    return {**src, "timestamp_map": json.loads(verified(src["timestamps"]).read_bytes())}
+
+
+@api.get("/sources/{source_id}/waveform")
+def source_waveform(source_id: str, project: str, buckets: int = 256):
+    require(1 <= buckets <= 8192, "Waveform buckets must be between 1 and 8192")
+    src = d.get(state(project)["sources"], source_id)
+    return {
+        "source_id": source_id,
+        "sample_rate": 48000,
+        "buckets": buckets,
+        "peaks": waveform_peaks(verified(src["pcm"]), buckets=buckets),
+    }
 
 
 @api.post("/sources/{source_id}/conform", status_code=202, response_model=dto.Receipt)
@@ -300,11 +355,11 @@ def conform(source_id: str, project: str, x: dto.Interpretation, key: Key):
                     c,
                     project,
                     "ingest",
-                    dict(
-                        files=src["files"],
-                        kind="sequence" if src["kind"] == "sequence" else "video",
-                        options=x.model_dump(),
-                    ),
+                    {
+                        "files": src["files"],
+                        "kind": "sequence" if src["kind"] == "sequence" else "video",
+                        "options": x.model_dump(),
+                    },
                 )
             ]
     return r
@@ -313,18 +368,20 @@ def conform(source_id: str, project: str, x: dto.Interpretation, key: Key):
 def frame(s, asset, index):
     require(0 <= index < asset["count"], "Frame outside media")
     keys = json.loads(verified(asset["canonical"]).read_bytes())["frames"]
-    data = png(DISPLAY[read_png(verified(keys[index]))])
+    cs = asset.get("color_space", s.get("color_space", "rec709"))
+    data = png(to_display_srgb8(read_png(verified(keys[index])), cs))
     h = sha(data)
     source = asset if "rect" in asset else s["sources"][asset["source"]]
-    metadata = dict(
-        frame_index=index,
-        rate=s["rate"],
-        source_or_parent_sha256=asset["canonical"],
-        media_sha256=h,
-        display_transform_sha256=digest("rec709-to-srgb8-v1"),
-        dimensions=s["size"],
-        content_rectangle=source["rect"],
-    )
+    metadata = {
+        "frame_index": index,
+        "rate": s["rate"],
+        "color_space": cs,
+        "source_or_parent_sha256": asset["canonical"],
+        "media_sha256": h,
+        "display_transform_sha256": digest(f"{cs}-to-srgb8-v1"),
+        "dimensions": s["size"],
+        "content_rectangle": source["rect"],
+    }
     return Response(
         data,
         media_type="image/png",
@@ -352,7 +409,7 @@ def version(version_id: str, frame_index: int, project: str):
 def detect(project_id: str, key: Key):
     with db.mutation(key, "detect", {}, None, project_id) as (c, s, r):
         if s:
-            r["job_ids"] = [db.enqueue(c, project_id, "detect", dict(sources=list(s["sources"])))]
+            r["job_ids"] = [db.enqueue(c, project_id, "detect", {"sources": list(s["sources"])})]
     return r
 
 
@@ -404,9 +461,11 @@ def note(shot_id: str, project: str, x: dto.Note, key: Key, rev: Rev):
         if s:
             r["resource_id"] = d.annotate(s, shot_id, x.model_dump())
             if x.primitive == "localized_edit" and x.anchors:
-                request = dict(
-                    shot=shot_id, note=r["resource_id"], count=d.extent(d.shot(s, shot_id))
-                )
+                request = {
+                    "shot": shot_id,
+                    "note": r["resource_id"],
+                    "count": d.extent(d.shot(s, shot_id)),
+                }
                 r["job_ids"] = [db.enqueue(c, project, "inspect_mask", request)]
     return r
 
@@ -438,23 +497,7 @@ def tracking(annotation_id: str, project: str, x: dto.TrackingPlanRequest, key: 
 def mask(mask_id: str, project: str, x: dto.MaskReview, key: Key, rev: Rev):
     with db.mutation(key, "mask/" + mask_id, x.model_dump(), rev, project) as (_, s, r):
         if s:
-            m = d.get(s["masks"], mask_id)
-            sh = d.shot(s, m["shot"])
-            require(
-                m["support_sha"] == x.support_sha and d.current_mask(s, sh) == m,
-                "Support changed",
-                "approval_stale",
-                409,
-            )
-            require(
-                not x.accept or not (m["missing"] or m.get("blocked")),
-                "Correct missing or uncertain frames before approval",
-                "mask_unreviewed",
-                409,
-            )
-            s["reviews"].append(d.record(mask=mask_id, reviewer="owner", **x.model_dump()))
-            if sh["selection"] != "original":
-                d.invalidate(sh)
+            d.review_mask(s, mask_id, x.model_dump())
     return r
 
 
@@ -477,7 +520,7 @@ def final(project_id: str, x: dto.Finals, key: Key, rev: Rev):
 @api.get("/plans/{plan_id}")
 def plan(plan_id: str, project: str):
     s = state(project)
-    return dict(**d.get(s["plans"], plan_id), authorization=s["authorizations"].get(plan_id))
+    return {**d.get(s["plans"], plan_id), "authorization": s["authorizations"].get(plan_id)}
 
 
 @api.post("/plans/{plan_id}/authorizations", status_code=202, response_model=dto.Receipt)
@@ -497,12 +540,17 @@ def reviews(project_id: str, x: dto.Reviews, key: Key, rev: Rev):
 
 
 @api.post("/projects/{project_id}/exports", status_code=202, response_model=dto.Receipt)
-def export(project_id: str, key: Key, rev: Rev):
-    with db.mutation(key, "export", {}, rev, project_id) as (c, s, r):
+def export(
+    project_id: str,
+    key: Key,
+    rev: Rev,
+    x: Annotated[dto.ExportRequest | None, Body()] = None,
+):
+    body = x.model_dump(exclude_none=True) if x is not None else {}
+    with db.mutation(key, "export", body, rev, project_id) as (c, s, r):
         if s:
-            r["resource_id"] = db.enqueue(
-                c, project_id, "export", dict(revision=rev, selections=d.selections(s))
-            )
+            req = {"revision": rev, "selections": d.selections(s), **body}
+            r["resource_id"] = db.enqueue(c, project_id, "export", req)
             r["job_ids"] = [r["resource_id"]]
     return r
 

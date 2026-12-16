@@ -1,5 +1,7 @@
 import json
 import logging
+
+logger = logging.getLogger(__name__)
 import tempfile
 import threading
 import time
@@ -13,7 +15,7 @@ from .codec import install
 from .export import bundle
 from .masks import inspect
 from .media import detect, frame_keys, frames, ingest, render, space
-from .sam import propagate, tracker_profile
+from .sam import propagate_chunked, tracker_profile
 from .store import SCRATCH, Problem, digest, require, sha, uid, verified
 
 
@@ -92,23 +94,38 @@ def _track(s, j, tmp, stage):
             row = db.locked(c, j["id"], j["project"])
             require(db.owns(row, j) and not row["canceled"], "Stopped", "revision_conflict", 409)
 
-    planes, receipt = propagate(tmp, plan["profile"], note, s["size"], frames(keys), stage, check)
+    def frame_loader(c_start, c_end):
+        rel_a = c_start - note["start"]
+        rel_b = c_end - note["start"]
+        return frames(keys[rel_a:rel_b])
+
+    ckpt_dir = SCRATCH / f"track-ckpt-{j['id']}"
+    planes, receipt = propagate_chunked(
+        tmp,
+        plan["profile"],
+        note,
+        s["size"],
+        frame_loader,
+        stage,
+        check,
+        checkpoint_dir=ckpt_dir,
+    )
     result = inspect(
         note,
         s["size"],
         domain.extent(sh),
         op["rect"],
         tracked=planes,
-        tracking=dict(
-            plan=plan["id"],
-            job=j["id"],
-            fence=j["fence"],
-            profile=plan["profile"],
-            rate=s["rate"],
-            parent_frames=[first, end],
-            canonical_sha256=keys,
-            receipt=receipt,
-        ),
+        tracking={
+            "plan": plan["id"],
+            "job": j["id"],
+            "fence": j["fence"],
+            "profile": plan["profile"],
+            "rate": s["rate"],
+            "parent_frames": [first, end],
+            "canonical_sha256": keys,
+            "receipt": receipt,
+        },
     )
     # Persist the completed output under the live fence before advancing the project pointer.
     with db.engine.begin() as c:
@@ -153,7 +170,13 @@ def execute(j, tmp):
         stage("detect cuts")
         return {key: detect(frame_keys(s["sources"][key])) for key in x["sources"]}
     if j["kind"] == "export":
-        return bundle(s, tmp, stage)
+        mode = x.get("mode", "review_archive")
+        export_opts = {
+            k: x[k]
+            for k in ("formats", "hevc_bit_depth", "frame_origin", "color_space")
+            if k in x and x[k] is not None
+        }
+        return bundle(s, tmp, stage, mode=mode, **export_opts)
     require(j["kind"] in ("preview", "final"), "Worker profile unavailable", "adapter_unqualified")
     return render(s, j["kind"], x, tmp, stage)
 
@@ -195,13 +218,15 @@ def promote(attempt, result=None, error=None):
                 for key in result["overlays"].values():
                     s["artifacts"][key] = "image/png"
             elif kind == "export":
+                manifest = result["manifest"]
                 s["exports"].append(
-                    dict(
-                        id=j["id"],
-                        artifact=result["artifact"],
-                        sha=result["sha"],
-                        revision=result["manifest"]["revision"],
-                    )
+                    {
+                        "id": j["id"],
+                        "mode": result.get("mode", manifest.get("mode", "review_archive")),
+                        "artifact": result["artifact"],
+                        "sha": result["sha"],
+                        "revision": manifest.get("revision", manifest.get("revision_id")),
+                    }
                 )
             else:
                 s["versions"][result["id"]] = {**result, "canceled": canceled}
@@ -228,21 +253,25 @@ def run_one(worker):
             result = execute(attempt, Path(name))
             promote(attempt, result)
     except Problem as e:
-        promote(attempt, error=dict(code=e.code, message=e.message))
+        promote(attempt, error={"code": e.code, "message": e.message})
     except (ValueError, UnidentifiedImageError, KeyError, ZeroDivisionError) as e:
-        logging.warning("job=%s invalid media %s", attempt["id"], type(e).__name__)
+        logger.warning("job=%s invalid media %s", attempt["id"], type(e).__name__)
         promote(
             attempt,
-            error=dict(
-                code="unsupported_media", message="Invalid media, timing or color metadata."
-            ),
+            error={
+                "code": "unsupported_media",
+                "message": "Invalid media, timing or color metadata.",
+            },
         )
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         # A failed job must not terminate the worker or disclose arguments, paths or media.
-        logging.error("job=%s failed %s", attempt["id"], type(e).__name__)
+        logger.error("job=%s failed %s", attempt["id"], type(e).__name__)
         promote(
             attempt,
-            error=dict(code="output_invalid", message="Worker failed. Check resources and media."),
+            error={
+                "code": "output_invalid",
+                "message": "Worker failed. Check resources and media.",
+            },
         )
     finally:
         stop.set()

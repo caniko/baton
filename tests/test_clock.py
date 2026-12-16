@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from baton.clock import RATES, boundary, duration, presentation, windows
+from baton.clock import MAX_DURATION_SECONDS, RATES, boundary, duration, presentation, windows
 from baton.contracts import Project
 from baton.domain import edit, new_shot
 from baton.media import audio_cuts
@@ -13,20 +13,27 @@ from baton.store import Problem, put
 
 @pytest.mark.parametrize("rate", RATES)
 def test_G01(rate):
-    n = int(180 * Fraction(rate))
-    assert duration(n, rate) <= 180
+    # Long-form episodes (>180s, e.g. 210s) are supported up to MAX_DURATION_SECONDS.
+    n_short = int(180 * Fraction(rate))
+    n_long = int(210 * Fraction(rate))
+    n_max = int(MAX_DURATION_SECONDS * Fraction(rate))
+    assert duration(n_short, rate) <= 180
+    assert duration(n_long, rate) > 180
+    assert duration(n_max, rate) <= MAX_DURATION_SECONDS
     with pytest.raises(Problem, match="180"):
-        duration(n + 1, rate)
-    s = {"rate": rate, "shots": [new_shot("a", 0, n)], "sources": {"a": {"count": n}}}
+        duration(n_short + 1, rate, max_seconds=180)
+    with pytest.raises(Problem, match=str(MAX_DURATION_SECONDS)):
+        duration(n_max + 1, rate)
+    s = {"rate": rate, "shots": [new_shot("a", 0, n_long)], "sources": {"a": {"count": n_long}}}
     target = s["shots"][0]["id"]
-    edit(s, dict(action="trim", target=target, start=n - 1, end=n))
-    assert s["shots"][0]["start"] == n - 1
+    edit(s, {"action": "trim", "target": target, "start": n_long - 1, "end": n_long})
+    assert s["shots"][0]["start"] == n_long - 1
     with pytest.raises(Problem):
-        edit(s, dict(action="trim", target=target, start=n - 1, end=n + 1))
+        edit(s, {"action": "trim", "target": target, "start": n_long - 1, "end": n_long + 1})
     for value in ("29.97", 29.97, "23.98", "-24"):
         with pytest.raises(ValidationError):
             Project(name="Invalid", rate=value)
-    print(rate, n, "frames allowed;", n + 1, "rejected")
+    print(rate, n_long, "long-form frames allowed;", n_max + 1, "rejected")
 
 
 @pytest.mark.parametrize("rate", ["30000/1001", "60000/1001"])
