@@ -48,14 +48,14 @@ jobs:
       - name: Install Python 3.13 environment
         run: uv sync --frozen --python 3.13
 
-      - name: Lint P0/P1 modules and tests
+      - name: Lint P0/P1/P2 modules and tests
         run: |
           .venv/bin/ruff check \
             baton/color.py baton/studio.py baton/headless.py baton/rpc.py baton/cli.py \
             baton/clock.py baton/codec.py baton/export.py baton/interchange.py \
             baton/masks.py baton/media.py baton/sam.py baton/domain.py \
-            baton/contracts.py baton/worker.py baton/api.py \
-            tests/test_clock.py tests/test_p0_p1_interchange.py tests/test_p0_p1_edge_cases.py
+            baton/contracts.py baton/worker.py baton/api.py baton/generative.py \
+            tests/test_clock.py tests/test_p0_p1_interchange.py tests/test_p0_p1_edge_cases.py tests/test_p2_generative.py
 
       - name: Run full Baton test suite (./run check)
         run: |

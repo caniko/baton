@@ -177,6 +177,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ver = sub.add_parser("verify-resolve", help="Verify OTIO/EDL parity and DaVinci Resolve relink metadata")
     p_ver.add_argument("--path", required=True)
     p_ver.add_argument("--rate", default=None)
+    p_ver.add_argument("--archive", action="store_true", help="Verify a packaged Resolve ZIP archive")
 
     # rpc
     sub.add_parser("rpc", help="Run line-delimited JSON-RPC 2.0 server on stdio")
@@ -305,7 +306,11 @@ def main(argv: list[str] | None = None) -> int:
                     args.project, args.job, idempotency_key=args.idempotency_key
                 )
         elif args.command == "verify-resolve":
-            out = ws.verify_resolve(args.path, rate=args.rate)
+            out = (
+                ws.verify_resolve_archive(args.path)
+                if args.archive
+                else ws.verify_resolve(args.path, rate=args.rate)
+            )
         else:
             raise Problem(f"Unknown command: {args.command}")
 
