@@ -11,6 +11,13 @@ import numpy as np
 from baton.clock import windows
 from baton.codec import HASHES, TOOLS, codec, encode, probe
 from baton.contracts import Grade
+from baton.generative import (
+    MATTE_COPPER_SRGB,
+    measure_masked_edit_fidelity,
+    measure_object_removal_fidelity,
+    outward_feather,
+    validate_temporal_seams,
+)
 from baton.model_fixture import SIZE
 from baton.pixels import DISPLAY, REC709, composite, effective, grade, png, read_png
 from baton.spike import chart
@@ -95,7 +102,7 @@ def _rec709(frame):
     return REC709[frame.astype(np.uint16) * 257]
 
 
-def main(root, run, out, *, preview=False):
+def main(root, run, out, *, preview=False, mode="replace", reference=None, use_outward=False):
     for name, digest in HASHES.items():
         require(checksum(TOOLS / name) == digest, f"Unexpected {name} build")
     count = 81 if preview else DIAGNOSTIC
@@ -109,51 +116,108 @@ def main(root, run, out, *, preview=False):
     playable = generated[: crop[-1] + 1]
     require(len({sha(frame) for frame in playable}) == len(playable), "Duplicate generated frame")
     out.mkdir(mode=0o700)
-    totals = {name: Counter() for name in ("zero", "binary", "feather", "graded_feather")}
+    totals = {
+        name: Counter()
+        for name in ("zero", "binary", "feather", "outward_feather", "graded_feather")
+    }
     for name in totals:
         (out / name).mkdir()
     exposure = Grade.model_validate({"exposure": 0.25}).model_dump()
     contact = []
     hashes = []
+    parents_seq = []
+    gen_seq = []
+    mask_seq = []
+    comp_rgb8_seq = []
     contact_indices = (0, 30, 60, 90, 119) if preview else (0, 6, 12)
+    primary_variant = "outward_feather" if use_outward else "feather"
     for index, n in enumerate(crop):
         parent = parent_at(index)
         patch = _rec709(generated[n])
         mask = masks[index].astype(np.uint16) * 257
         soft = effective(mask, dilation=1, feather=3)
+        outward = outward_feather(mask, dilation=1, feather=3)
         require(((soft > 0) & (soft < 65535)).any(), "No fractional support")
+        require(((outward > 0) & (outward < 65535)).any(), "No fractional outward support")
+        parents_seq.append(parent)
+        gen_seq.append(np.array(generated[n], copy=True))
+        mask_seq.append(np.array(masks[index], copy=True))
         for name, base, alpha in (
             ("zero", parent, np.zeros_like(mask)),
             ("binary", parent, mask),
             ("feather", parent, soft),
-            ("graded_feather", grade(parent, exposure), soft),
+            ("outward_feather", parent, outward),
+            ("graded_feather", grade(parent, exposure), outward if use_outward else soft),
         ):
             frame, qc = check_pixels(out / name, index, base, patch, alpha)
             totals[name].update(qc)
-            if name == "feather":
+            if name == primary_variant:
                 hashes.append(sha(frame))
-            if name == "feather" and index in contact_indices:
+                comp_rgb8_seq.append(DISPLAY[frame])
+            if name == primary_variant and index in contact_indices:
                 row = np.hstack((DISPLAY[parent], generated[n], DISPLAY[frame]))
                 contact.append(cv2.resize(row, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA))
 
     (out / "contact.png").write_bytes(png(np.vstack(contact)))
-    frames = (read_png(out / "feather" / f"{i:04}.png") for i in range(len(crop)))
+    frames = (read_png(out / primary_variant / f"{i:04}.png") for i in range(len(crop)))
     encode(out / "composite.mp4", frames, list(SIZE), "24", len(crop))
     # Keep the byte-exact RGB master for QC. Most players need 8-bit 4:2:0.
     previews = (out / "generated-preview.mp4", out / "generated-preview.webm")
     for path in previews:
         encode(path, map(_rec709, playable), list(SIZE), "16", len(playable))
-    result = dict(
-        sample=sample,
-        crop=crop,
-        raw_native_exterior_srgb8_changed_samples=raw_changes,
-        canonical_rgb16=totals,
-        output_sha256={
+
+    ref_rgb = None
+    if reference is not None:
+        bgr = cv2.imread(str(reference), cv2.IMREAD_COLOR)
+        require(bgr is not None, f"Cannot read reference image: {reference}")
+        ref_rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+
+    native_count = len(playable)
+    native_parents = [parent_at(sample[n]) for n in range(native_count)]
+    native_gens = [np.array(playable[n], copy=True) for n in range(native_count)]
+    native_masks = [np.array(masks[sample[n]], copy=True) for n in range(native_count)]
+
+    if mode == "remove":
+        fidelity_native = measure_object_removal_fidelity(native_parents, native_gens, native_masks)
+        fidelity_project = measure_object_removal_fidelity(parents_seq, gen_seq, mask_seq)
+    else:
+        fidelity_native = measure_masked_edit_fidelity(
+            native_parents,
+            native_gens,
+            native_masks,
+            target_rgb=None if ref_rgb is not None else MATTE_COPPER_SRGB,
+            reference_rgb=ref_rgb,
+            use_outward_feather=use_outward,
+        )
+        fidelity_project = measure_masked_edit_fidelity(
+            parents_seq,
+            gen_seq,
+            mask_seq,
+            target_rgb=None if ref_rgb is not None else MATTE_COPPER_SRGB,
+            reference_rgb=ref_rgb,
+            use_outward_feather=use_outward,
+        )
+    seam_indices = [i for i in range(1, len(crop)) if crop[i] != crop[i - 1]][:: max(1, len(crop) // 8)]
+    seams = validate_temporal_seams(comp_rgb8_seq, seam_indices or [1], masks_u8=mask_seq)
+
+    result = {
+        "mode": mode,
+        "primary_variant": primary_variant,
+        "sample": sample,
+        "crop": crop,
+        "raw_native_exterior_srgb8_changed_samples": raw_changes,
+        "canonical_rgb16": {k: dict(v) for k, v in totals.items()},
+        "fidelity_native": {k: v for k, v in fidelity_native.items() if k != "frames"},
+        "fidelity_project": {k: v for k, v in fidelity_project.items() if k != "frames"},
+        "temporal_seams": seams,
+        "output_sha256": {
             p.name: checksum(p) for p in (out / "contact.png", out / "composite.mp4", *previews)
         },
-        composite_rgb16_sha256=hashes,
-    )
+        "composite_rgb16_sha256": hashes,
+    }
     (out / "qc.json").write_text(json.dumps(result, indent=2) + "\n")
+    (out / "fidelity-native-frames.json").write_text(json.dumps(fidelity_native["frames"], indent=2) + "\n")
+    (out / "fidelity-project-frames.json").write_text(json.dumps(fidelity_project["frames"], indent=2) + "\n")
     print(json.dumps(result))
 
 
@@ -162,4 +226,7 @@ if __name__ == "__main__":
     for name in ("root", "run", "out"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--preview", action="store_true", help="Require all 81 native frames")
+    parser.add_argument("--mode", choices=("replace", "remove"), default="replace")
+    parser.add_argument("--reference", type=Path, default=None)
+    parser.add_argument("--outward", dest="use_outward", action="store_true")
     main(**vars(parser.parse_args()))

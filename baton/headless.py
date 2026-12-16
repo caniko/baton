@@ -20,6 +20,14 @@ from .clock import duration
 from .codec import install as ensure_codec_tools
 from .color import COLOR_SPACES
 from .export import bundle, export_selected_only
+from .generative import (
+    build_global_restyle_spec,
+    build_localized_edit_spec,
+    profile_summary,
+    require_qualified_profile,
+    validate_cross_shot_identity,
+    verify_resolve_archive,
+)
 from .interchange import verify_resolve_relink
 from .media import ingest as media_ingest
 from .store import HOME, SCRATCH, Problem, digest, keep, prepare, require, sha, uid, verified
@@ -123,6 +131,7 @@ class HeadlessWorkspace:
             "export_modes": ["selected_only", "review_archive"],
             "job_kinds": ["ingest", "export", "edit", "lineage", "brief", "select_original"],
             "generative_p2_enabled": False,
+            "generative_profiles": profile_summary(),
         }
 
     def create_project(
@@ -509,3 +518,41 @@ class HeadlessWorkspace:
 
     def verify_resolve(self, export_dir: Path | str, *, rate: str | None = None) -> dict[str, Any]:
         return verify_resolve_relink(Path(export_dir), rate=rate)
+
+    def verify_resolve_archive(self, archive_path: Path | str) -> dict[str, Any]:
+        return verify_resolve_archive(Path(archive_path))
+
+    def plan_localized_edit(
+        self,
+        project_id: str,
+        shot_id: str,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        s = self._load_project(project_id)
+        return build_localized_edit_spec(s, shot_id, **kwargs)
+
+    def plan_global_restyle(
+        self,
+        project_id: str,
+        shot_id: str,
+        *,
+        depth_sha256: str,
+        edge_sha256: str,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        s = self._load_project(project_id)
+        return build_global_restyle_spec(
+            s, shot_id, depth_sha256=depth_sha256, edge_sha256=edge_sha256, **kwargs
+        )
+
+    def require_generative_profile(self, profile_id: str) -> dict[str, Any]:
+        return require_qualified_profile(profile_id)
+
+    def validate_identity(
+        self,
+        project_id: str,
+        shot_observations: list[dict[str, Any]],
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        s = self._load_project(project_id)
+        return validate_cross_shot_identity(shot_observations, lineage=ensure_lineage(s), **kwargs)

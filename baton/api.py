@@ -17,6 +17,7 @@ from . import db
 from . import domain as d
 from .clock import RATES
 from .color import COLOR_SPACES, to_display_srgb8
+from .generative import profile_summary
 from .media import waveform_peaks
 from .pixels import png, read_png
 from .sam import configured
@@ -106,6 +107,7 @@ def capabilities():
         "tracking": configured(),
         "profile": d.PROFILE,
         "unavailable": d.BLOCKED,
+        "generative_profiles": profile_summary(),
         "external": False,
         "limit": LIMIT,
         "free": shutil.disk_usage(HOME).free,

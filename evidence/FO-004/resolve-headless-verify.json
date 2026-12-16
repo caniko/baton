@@ -1,0 +1,239 @@
+{
+  "schema_version": "1.0",
+  "verified_at": "2026-12-16",
+  "purpose": "Headless DaVinci Resolve import/relink/A-V sync verification (does not pass G29 without live Resolve)",
+  "resolve_imports_archive": {
+    "archive": "resolve-imports.zip",
+    "archive_sha256": "8a100425ad10c8b8b66e3ac8d61d58ff24aa639ae9855eb934e84f4193048d1d",
+    "folders": {
+      "markers": {
+        "folder": "markers",
+        "rate": "30000/1001",
+        "checksums_verified": 7,
+        "total_frames": 54,
+        "clip_count": 3,
+        "cuts": [
+          0,
+          13,
+          30
+        ],
+        "audio_samples": 86486,
+        "flash_frames": [
+          0,
+          12,
+          13,
+          29,
+          30,
+          53
+        ],
+        "click_samples": [
+          0,
+          19219,
+          20821,
+          46446,
+          48048,
+          84885
+        ],
+        "av_sync_pairs": [
+          {
+            "frame": 0,
+            "expected_sample": 0,
+            "actual_sample": 0,
+            "delta_samples": 0
+          },
+          {
+            "frame": 12,
+            "expected_sample": 19219,
+            "actual_sample": 19219,
+            "delta_samples": 0
+          },
+          {
+            "frame": 13,
+            "expected_sample": 20821,
+            "actual_sample": 20821,
+            "delta_samples": 0
+          },
+          {
+            "frame": 29,
+            "expected_sample": 46446,
+            "actual_sample": 46446,
+            "delta_samples": 0
+          },
+          {
+            "frame": 30,
+            "expected_sample": 48048,
+            "actual_sample": 48048,
+            "delta_samples": 0
+          },
+          {
+            "frame": 53,
+            "expected_sample": 84885,
+            "actual_sample": 84885,
+            "delta_samples": 0
+          }
+        ],
+        "max_av_sample_offset": 0,
+        "otio_edl_parity": null,
+        "relocation_verified": true,
+        "relocation_edl_verified": null,
+        "resolve_installed": false,
+        "resolve_binary": null,
+        "g29_live_resolve_passed": false
+      },
+      "mixed": {
+        "folder": "mixed",
+        "rate": "30000/1001",
+        "checksums_verified": 34,
+        "total_frames": 54,
+        "clip_count": 3,
+        "cuts": [
+          0,
+          13,
+          30
+        ],
+        "audio_samples": 86486,
+        "flash_frames": [
+          0,
+          12,
+          30,
+          38,
+          50,
+          53
+        ],
+        "click_samples": [
+          0,
+          19219,
+          48048,
+          60861,
+          80080,
+          84885
+        ],
+        "av_sync_pairs": [
+          {
+            "frame": 0,
+            "expected_sample": 0,
+            "actual_sample": 0,
+            "delta_samples": 0
+          },
+          {
+            "frame": 12,
+            "expected_sample": 19219,
+            "actual_sample": 19219,
+            "delta_samples": 0
+          },
+          {
+            "frame": 30,
+            "expected_sample": 48048,
+            "actual_sample": 48048,
+            "delta_samples": 0
+          },
+          {
+            "frame": 38,
+            "expected_sample": 60861,
+            "actual_sample": 60861,
+            "delta_samples": 0
+          },
+          {
+            "frame": 50,
+            "expected_sample": 80080,
+            "actual_sample": 80080,
+            "delta_samples": 0
+          },
+          {
+            "frame": 53,
+            "expected_sample": 84885,
+            "actual_sample": 84885,
+            "delta_samples": 0
+          }
+        ],
+        "max_av_sample_offset": 0,
+        "otio_edl_parity": null,
+        "relocation_verified": true,
+        "relocation_edl_verified": null,
+        "resolve_installed": false,
+        "resolve_binary": null,
+        "g29_live_resolve_passed": false
+      }
+    },
+    "all_headless_checks_passed": true,
+    "resolve_installed": false,
+    "resolve_binary": null,
+    "g29_live_resolve_passed": false,
+    "note": "Headless OTIO/EDL/checksum/A-V sync/relocation verified; live DaVinci Resolve import (G29) remains blocked without Resolve installed."
+  },
+  "fresh_otio_edl_spike_relocated": {
+    "folder": "markers-relocated",
+    "rate": "30000/1001",
+    "checksums_verified": 8,
+    "total_frames": 54,
+    "clip_count": 3,
+    "cuts": [
+      0,
+      13,
+      30
+    ],
+    "audio_samples": 86486,
+    "flash_frames": [
+      0,
+      12,
+      13,
+      29,
+      30,
+      53
+    ],
+    "click_samples": [
+      0,
+      19219,
+      20821,
+      46446,
+      48048,
+      84885
+    ],
+    "av_sync_pairs": [
+      {
+        "frame": 0,
+        "expected_sample": 0,
+        "actual_sample": 0,
+        "delta_samples": 0
+      },
+      {
+        "frame": 12,
+        "expected_sample": 19219,
+        "actual_sample": 19219,
+        "delta_samples": 0
+      },
+      {
+        "frame": 13,
+        "expected_sample": 20821,
+        "actual_sample": 20821,
+        "delta_samples": 0
+      },
+      {
+        "frame": 29,
+        "expected_sample": 46446,
+        "actual_sample": 46446,
+        "delta_samples": 0
+      },
+      {
+        "frame": 30,
+        "expected_sample": 48048,
+        "actual_sample": 48048,
+        "delta_samples": 0
+      },
+      {
+        "frame": 53,
+        "expected_sample": 84885,
+        "actual_sample": 84885,
+        "delta_samples": 0
+      }
+    ],
+    "max_av_sample_offset": 0,
+    "otio_edl_parity": true,
+    "relocation_verified": true,
+    "relocation_edl_verified": true,
+    "resolve_installed": false,
+    "resolve_binary": null,
+    "g29_live_resolve_passed": false
+  },
+  "g29_live_resolve_passed": false
+}

@@ -75,7 +75,7 @@ case "${1:-start}" in
     touch "$BATON_HOME/objects/.restored" ;;
 esac
 alembic upgrade head
-if [[ ${1:-} == check ]]; then pytest -q tests/test_clock.py tests/test_workflow.py tests/test_media.py tests/test_qualification.py tests/test_p0_p1_interchange.py tests/test_p0_p1_edge_cases.py; exit; fi
+if [[ ${1:-} == check ]]; then pytest -q tests/test_clock.py tests/test_workflow.py tests/test_media.py tests/test_qualification.py tests/test_p0_p1_interchange.py tests/test_p0_p1_edge_cases.py tests/test_p2_generative.py; exit; fi
 if [[ ${1:-} == restore ]]; then exit; fi
 echo "Open http://127.0.0.1:$BATON_PORT · owner key file: $BATON_HOME/owner"
 python -m baton.worker & worker=$!

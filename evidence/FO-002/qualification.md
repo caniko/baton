@@ -1,4 +1,4 @@
-# Candidate profiles · 2026-12-15 · disabled
+# Candidate profiles · 2026-12-16 · disabled
 
 Atlas ran tracking, depth, the [Wan prerequisite probe](#wan-prerequisites--2026-12-15) and a [nine-frame CPU diagnostic](#nine-frame-cpu-diagnostic--2026-12-15). Nomad completed the [five-second offline preview](#five-second-result) but missed the requested color and size. No approved edit or global restyle. The 2026-12-14 tests used public SAM and Depth Small weights. On December 15 the eight public, ungated Wan files also matched the [SHA-256 inventory](weights.sha256). No terms accepted, private data transferred or paid calls.
 
@@ -120,6 +120,33 @@ Copy back the printed `generated.rgb` and verify its SHA-256. Place the matching
 - **Preservation:** the lossless RGB master decoded exactly to all 81 generated frames. Raw generation changed 53,712,509 exterior sRGB8 channel samples. After mapping to 120 project frames, the four stored RGB16 variants preserved all 541,741,830 zero-alpha channel samples. This includes the same patch over a graded parent. It does not imply equality after lossy encoding.
 
 Keep the profile disabled. The run did not test occlusion, references, joint depth and edge control, application approvals or finalization. Test an explicit copper appearance and size reference on the short chart before spending another full schedule. Treat it as a new profile.
+
+### Root-cause diagnosis and conditioning fix · 2026-12-16
+
+Radial and source inspection of the rejected [five-second Nomad preview](nomad-preview.json) (`d250c42`) identified five compounding defects in the initial offline harness:
+
+1. **Wrong flow-matching shift (`shift=3` vs upstream VACE `shift=16`).** [wan_cpu.py](wan_cpu.py) hardcoded `shift=3` (Wan I2V-480p) instead of upstream Wan 2.1 VACE's `shift=16` (`Wan2.1/generate.py:74-75`, `gradio/vace.py:147`). Over 50 UniPC steps, `shift=3` spent too few steps at high noise levels (`t >= 850`), washing the flat masked interior out to cream (`RGB 242, 248, 228`, CIELAB `ΔE ≈ 58` vs matte copper `#B87044`) and letting adjacent background stripes bleed inward across `r ∈ [65, 96)`.
+2. **Unpreprocessed RGB in the VACE reactive stream.** `WanVace.vace_encode_frames` splits `src_video` into `inactive = frames * (1 - mask)` and `reactive = frames * mask`. Passing raw `chart.mp4` fed a flat dark charcoal disc (`RGB 51, 59, 67`) into `reactive` rather than a VACE-trained control signal (neutral gray `0.0` for inpainting/removal, or depth/inward-edge structure for geometry-locked repainting). Because VACE trains inpainting on dilated masks, the model shrank the foreground disc to 130–137 px (`diameter_ratio 0.69`, `fill_ratio 0.47`, centroid shift up to `9.37 px`) and filled the outer 28 px ring inside the mask with background stripes. Additionally, 324 of 635 boundary pixels in `edges.mp4` fell outside the binary circle mask and were discarded by `frames * mask`.
+3. **Missing reference-image conditioning (`src_ref_images=[None]`).** Upstream `WanVace` prepends VAE-encoded reference stills on a white canvas (`examples/girl.png`, `examples/snake.png`), pads reference mask channels with zeros, extends `seq_len`, and trims `len(refs)` latent frames in `decode_latent`. The earlier script hardcoded `[None]`.
+4. **Imperative 8-token prompt.** `"Change the moving circle to matte copper"` is an instruction rather than a descriptive Wan target-scene caption.
+5. **Inward-bleeding feathering at the dark circle rim.** Standard `effective(mask, dilation=1, feather=3)` ramps alpha below `1.0` inside `r ∈ [93, 95]`, blending the original dark charcoal rim into the feathered edge.
+
+Implemented fixes and P2 foundations (`baton/generative.py`, [wan_cpu.py](wan_cpu.py), [wan_cuda.py](wan_cuda.py), [wan-cuda.sh](wan-cuda.sh), [wan_qc.py](wan_qc.py), [prepare_fidelity_inputs.py](prepare_fidelity_inputs.py)):
+
+- Default VACE flow-matching shift updated to `shift=16.0` with configurable `shift`, `guidance`, `seed`, and `context_scale`.
+- Full `src_ref_images` encoding, zero mask-pad verification, sequence-length accounting, and latent trim on decode in `Conditioning.encode` / `wan_cuda.py` without modifying the hash-verified upstream `wan/` tree.
+- Pure VACE reactive conditioning builders in `baton/generative.py` (`inpaint_gray`, `edge` with 100% inward mask boundary contour, `depth`, `depth_edge`, `luma`) composing `src_video = source * (1 - mask) + reactive * mask` so unmodified `WanVace.vace_encode_frames` separates `inactive` and `reactive` cleanly.
+- Deterministic white-canvas matte copper reference generator (`build_copper_reference`, `832×480`, radius `96`, median RGB `192, 117, 71`, SHA-256 `e9a98fd58f23a82055b91e8ca8f9bcd06c5c71cb5bc3b1a3dfe43e5bc7ed0158`) and `outward_feather` composite option preserving 100% opacity inside raw support and exact zero-collateral RGB16 exterior equality.
+- Fail-closed P2 fidelity, object-removal, temporal-seam, cross-shot character identity, and Resolve archive validators in `baton/generative.py`. Running `measure_masked_edit_fidelity` against the rejected `preview02` frames reproduces every regression (`passed=False`, `max_delta_e=58.058`, `diameter_ratio=0.6885..0.7042`, `min_fill_ratio=0.4678`, `max_centroid_shift_px=8.14`, `max_rim_halo_delta_e=54.437`, `exterior_mismatches=0`).
+- Offline Atlas CPU UMT5-XXL BF16 batch staging (`amc admission exec --contract tool --max-ram-usage 8GiB`, 24.573 s, peak RAM 8,590,057,472 bytes) produced verified descriptive prompt tensors:
+  - `copper_replace.safetensors` (`[78, 4096]` + `[126, 4096]`): `d47c9cb13e4e1d2d76dd839b4d076bb899ade48b46dc6047b84a01ef4a9eee18`
+  - `object_remove.safetensors` (`[59, 4096]` + `[126, 4096]`): `30e070463877c897c645d05f91d46be6568aeafc2780939f4239a5c7b0f6309c`
+  - `global_restyle.safetensors` (`[69, 4096]` + `[126, 4096]`): `884ae72862d552dc4648a0a8f3d57d7a4488c81b2fef991fd6824e2f37a84b83`
+- Combined 23-file Nomad input manifest (`2026-12-16-wan-fidelity/nomad-input/checksums.sha256`): `37b4c0b34e1773361a9e6c3eed04b57683481d948d7bb7b7ea074457ddacdc8a`.
+- **Nomad CUDA execution attempt & admission contention (2026-12-16):** staged all 123 files (7,707,313,887 bytes) to Nomad `/var/tmp/baton-wan.l7BA1guo`, verified manifest `37b4c0b34e1773361a9e6c3eed04b57683481d948d7bb7b7ea074457ddacdc8a` + overlay + unmodified `wan/` tree + fused Flash SDPA attention (`max_abs=0.00363`, `self_attn`/`cross_attn` finite BF16) inside admitted unit `canix-adjacent-baton-1797426779579716752`. That initial suite hit a lazy-import `KeyError: 'decord'` before profile execution (fixed in [wan_cuda.py](wan_cuda.py) via `importlib.import_module`). Subsequent re-execution waited cleanly on Nomad's GPU lock (`llama-server` PID `2310024`, which released naturally at 14:17 UTC) and then queued behind an active exclusive Hub `nixOffload` claim (`1a1940f9-2e39-4036-8ca7-bdd245307154`, holder `remote-prepare:can@atlas:nomad:pid=3695756`, active 14:14:29–14:23:01+ UTC). Honoring exclusive admission without interrupting the active build, temporary Nomad staging `/var/tmp/baton-wan.l7BA1guo` (123 files) was deleted and verified absent (`2026-12-16-wan-fidelity/cleanup.log`). All generative profiles remain **disabled by default**.
+- **Re-run once Nomad Hub claim clears:** stage `2026-12-16-wan-fidelity/nomad-input` + `nomad-overlay` + `wan` into a fresh `/var/tmp/baton-wan.XXXXXXXX` on Nomad and run:
+  `canix host compute run --nomad-only --project baton --memory 16GiB --wait=10m -- bash evidence/FO-002/wan-cuda.sh "$STAGE" suite 37b4c0b34e1773361a9e6c3eed04b57683481d948d7bb7b7ea074457ddacdc8a diag_copper_depth_edge_ref diag_copper_inpaint_ref diag_copper_edge_ref diag_remove diag_restyle`
+  followed by the winning 81-frame `preview_copper_*_ref` profile and `evidence/FO-002/wan_qc.py --preview --outward --reference "$WORK/nomad-input/refs/copper-ref.png"`.
 
 ### Checking five-second playback
 

@@ -99,6 +99,23 @@ def dispatch(request: dict[str, Any], workspace: HeadlessWorkspace) -> dict[str,
             )
         elif method == "export.verify_resolve":
             result = workspace.verify_resolve(params["path"], rate=params.get("rate"))
+        elif method == "export.verify_resolve_archive":
+            result = workspace.verify_resolve_archive(params["path"])
+        elif method == "generative.profiles":
+            result = workspace.capabilities()["generative_profiles"]
+        elif method == "generative.plan_localized_edit":
+            p = {k: v for k, v in params.items() if k not in ("project_id", "shot_id")}
+            result = workspace.plan_localized_edit(params["project_id"], params["shot_id"], **p)
+        elif method == "generative.plan_global_restyle":
+            p = {k: v for k, v in params.items() if k not in ("project_id", "shot_id")}
+            result = workspace.plan_global_restyle(params["project_id"], params["shot_id"], **p)
+        elif method == "generative.execute":
+            result = workspace.require_generative_profile(params["profile_id"])
+        elif method == "validation.cross_shot_identity":
+            p = {k: v for k, v in params.items() if k not in ("project_id", "shot_observations")}
+            result = workspace.validate_identity(
+                params["project_id"], params["shot_observations"], **p
+            )
         else:
             return {
                 "jsonrpc": "2.0",

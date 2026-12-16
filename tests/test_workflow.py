@@ -850,3 +850,21 @@ def test_api_selected_only_lineage_brief_and_waveform(isolated, tmp_path):
     assert hm["frame_count"] == 8
     assert hm["upstream_lineage"]["upstream_sha256"] == sealed
     assert [d["kind"] for d in hm["upstream_lineage"]["edit_deltas"]] == ["trim", "original"]
+
+
+def test_api_capabilities_keeps_generative_p2_disabled_by_default(isolated):
+    w = Workspace((160, 90))
+    resp = w.client.get("capabilities")
+    assert resp.status_code == 200, resp.text
+    caps = resp.json()
+    assert "localized_edit" in caps["unavailable"]
+    assert "global_restyle" in caps["unavailable"]
+    assert caps["external"] is False
+    profiles = caps["generative_profiles"]
+    assert set(profiles) == {
+        "wan21_vace_1_3b_localized_replace",
+        "wan21_vace_1_3b_localized_remove",
+        "wan21_vace_1_3b_global_restyle",
+    }
+    assert all(p["enabled"] is False for p in profiles.values())
+    assert all(p["shift"] == 16.0 for p in profiles.values())

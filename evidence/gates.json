@@ -7,8 +7,8 @@
   "historical_application_revision": "3bd14cb210c862994efbd9c5d4a61ce359a169a96e8419317f5ecb057f7e6951",
   "fixture_revision": "e3aed7748daf4ee85deef0e5a6801eda633606e7510c63efa70286e12812c69a",
   "control_probe_revision": "e0e7ab6e441e25184452439ce2efe293594c4ebe382e3c2975444046edfb1c39",
-  "branch": "feature/finishing-workspace",
-  "as_of": "2026-12-15",
+  "branch": "t3/fix-wan-masked-edit-fidelity",
+  "as_of": "2026-12-16",
   "environments": {
     "local-pilot": {
       "platform": "Linux 7.3.6-cachyos-lto x86_64",
@@ -214,6 +214,8 @@
       "state": "blocked",
       "artifacts": [
         "tests/test_media.py",
+        "tests/test_p2_generative.py",
+        "baton/generative.py",
         "evidence/FO-032/pytest.log",
         "evidence/FO-032/external-protocol.md",
         "evidence/FO-002/cpu-nine.json",
@@ -223,7 +225,7 @@
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "The preview preserved all 132,309,219 exterior samples per feathered variant on original and graded parents. A faint rim remains within support. No approved support, upscaling or two chained model edits."
+      "observation": "The preview preserved all 132,309,219 exterior samples per feathered variant on original and graded parents. Outward-only feathering (baton.generative.outward_feather) and automated fidelity QC now prevent dark-rim bleed while preserving exact zero-collateral exterior equality. No approved support, upscaling or two chained model edits yet."
     },
     "G14": {
       "title": "Deterministic transform identity and reproducibility",
@@ -259,19 +261,23 @@
       "title": "Temporal seams and structural failures",
       "state": "blocked",
       "artifacts": [
+        "baton/generative.py",
+        "tests/test_p2_generative.py",
         "evidence/FO-032/external-protocol.md",
         "evidence/FO-002/qualification.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "No real continuous multi-window generation for visual seam review."
+      "observation": "Automated fail-closed temporal seam (luma/chroma/Sobel edge discontinuity/shimmer) and cross-shot character identity validators implemented and unit-tested. No real continuous multi-window generation for visual seam review yet."
     },
     "G17": {
       "title": "Look Bible revision and structural-control binding",
       "state": "blocked",
       "artifacts": [
+        "baton/generative.py",
         "tests/test_workflow.py",
+        "tests/test_p2_generative.py",
         "evidence/FO-032/pytest.log",
         "evidence/FO-032/browser.log",
         "evidence/FO-002/qualification.md"
@@ -279,7 +285,7 @@
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "Changing a Look Bible changed input binding. Depth and edge listed as required, not produced or consumed by a model."
+      "observation": "Changing a Look Bible changes both domain input binding and immutable global restyle spec digests (depth + edge control SHAs strictly required; execution fail-closed). Offline VACE depth/edge reactive conditioning and Look Bible ref inputs staged; live GPU global-restyle verification pending Nomad admission."
     },
     "G18": {
       "title": "Proxy approval gates final spend per shot",
@@ -436,12 +442,14 @@
         "evidence/FO-032/continuation.json",
         "evidence/FO-004/spike.json",
         "evidence/FO-004/workflow.log",
+        "evidence/FO-004/resolve-headless-verify.json",
+        "tests/test_p2_generative.py",
         "evidence/FO-032/external-protocol.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "Target: Resolve Free 21.1.2 build 10 on Atlas, NixOS 27.05 x86-64. Harbor runtime sees AMD OpenCL and OpenGL. The registered installer is missing. No Resolve import, relink or operator observation."
+      "observation": "Target: Resolve Free 21.1.2 build 10 on Atlas, NixOS 27.05 x86-64. Harbor runtime sees AMD OpenCL and OpenGL. Headless verification passed all 41 checksums across resolve-imports.zip (markers + mixed), 0-sample flash/click A/V sync across all 12 pairs, physical relocation relink, and OTIO+EDL parity on fresh spike. The registered Resolve installer is missing, so G29 remains blocked."
     },
     "G30": {
       "title": "Private processing and bounded media execution",
@@ -472,12 +480,15 @@
         "evidence/FO-002/nomad-nine.json",
         "evidence/FO-002/nomad-preview.json",
         "evidence/FO-002/weights.sha256",
+        "evidence/FO-002/prepare_fidelity_inputs.py",
+        "baton/generative.py",
+        "tests/test_p2_generative.py",
         "evidence/FO-032/external-protocol.md"
       ],
       "executed_at": null,
       "environment": null,
       "reviewer": null,
-      "observation": "Application SAM and isolated depth ran on ROCm. All eight Wan files verified. Atlas completed the CPU diagnostic. Nomad completed both CUDA schedules with separately encoded Atlas text, but the full preview changed color and size incorrectly. No combined controls, application generation recovery or complete license review."
+      "observation": "Application SAM and isolated depth ran on ROCm. All eight Wan files verified. Root-cause diagnosis of d250c42 completed (shift=3 vs 16, unpreprocessed RGB reactive, missing src_ref_images, imperative prompt, inward feather bleed); fixes implemented, offline UMT5 descriptive prompts staged on Atlas, and fail-closed fidelity/seam/identity validators added. Re-running on admitted Nomad CUDA blocked pending exclusive Nomad compute release; profiles remain disabled by default."
     },
     "G32": {
       "title": "Fresh deployment and evidence-based release status",
