@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [trunk]
+  push:
+    branches: [trunk, "feature/*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baton-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-tests:
+    name: Python Lint & Test Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+
+      - name: Ensure PostgreSQL server binaries are on PATH
+        run: |
+          if ! command -v pg_ctl >/dev/null 2>&1; then
+            PG_BIN="$(find /usr/lib/postgresql -maxdepth 2 -type d -name bin 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [[ -z "$PG_BIN" ]]; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq postgresql
+              PG_BIN="$(find /usr/lib/postgresql -maxdepth 2 -type d -name bin | sort -V | tail -n 1)"
+            fi
+            echo "$PG_BIN" >> "$GITHUB_PATH"
+          fi
+
+      - name: Install Python 3.13 environment
+        run: uv sync --frozen --python 3.13
+
+      - name: Lint P0/P1 modules and tests
+        run: |
+          .venv/bin/ruff check \
+            baton/color.py baton/studio.py baton/headless.py baton/rpc.py baton/cli.py \
+            baton/clock.py baton/codec.py baton/export.py baton/interchange.py \
+            baton/masks.py baton/media.py baton/sam.py baton/domain.py \
+            baton/contracts.py baton/worker.py baton/api.py \
+            tests/test_clock.py tests/test_p0_p1_interchange.py tests/test_p0_p1_edge_cases.py
+
+      - name: Run full Baton test suite (./run check)
+        run: |
+          BATON_HOME="$(mktemp -d)"
+          chmod 700 "$BATON_HOME"
+          export BATON_HOME
+          ./run check

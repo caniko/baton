@@ -20,7 +20,9 @@ def dispatch(request: dict[str, Any], workspace: HeadlessWorkspace) -> dict[str,
             "error": {"code": -32600, "message": "Invalid Request"},
         }
     method = request["method"]
-    params = request.get("params") or {}
+    params = request.get("params")
+    if params is None:
+        params = {}
     if not isinstance(params, dict):
         return {
             "jsonrpc": "2.0",
