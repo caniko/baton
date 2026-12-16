@@ -1,0 +1,487 @@
+{
+  "schema_version": "1.1.0",
+  "record_kind": "generation_attempt",
+  "status": "complete",
+  "attempt_id": "atlas-wan-cpu-nine-20261215",
+  "task_id": "BC-004",
+  "created_at_utc": "2026-12-15T14:43:40+00:00",
+  "started_at_utc": "2026-12-15T14:43:40+00:00",
+  "finished_at_utc": "2026-12-15T14:50:23+00:00",
+  "profile_role": "diagnostic",
+  "is_mock": false,
+  "is_synthetic_source": true,
+  "is_actual_generation": true,
+  "runtime": {
+    "host": "atlas",
+    "gpu": null,
+    "application_commit": "bab892c32d83b116841659f4464a126edf8109418d8b4944b69ae241ebb6adea",
+    "dirty_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worker_commit": "6ffc598ee2c5a29b0f10bf92a01b55225d4921d80de3f5245914b2f94c416f3f",
+    "environment_id": "Python 3.12.16 SAM runtime + wan.lock overlay, Bubblewrap, CPU only",
+    "nix_lock_sha256": "3b53702ea1bd60f9ccda6e8a64a56f44e4ef989634aabc2f6426a3d969e9bd6d",
+    "pytorch_version": "2.14.1+rocm7.2",
+    "torch_version_hip": "7.2.53211",
+    "torch_version_cuda": null,
+    "driver_version": null,
+    "attention_backend": "wan_probe.sdpa, CPU BF16, batch one, global, noncausal; trim padded keys",
+    "imported_module_paths": [
+      "/sam/lib/python3.12/site-packages/torch/__init__.py",
+      "/overlay/numpy/__init__.py",
+      "/overlay/transformers/__init__.py",
+      "/overlay/diffusers/__init__.py",
+      "/src/wan/__init__.py",
+      "/src/wan/modules/t5.py"
+    ],
+    "code_revisions": [
+      "Wan-Video/Wan2.1@9737cba9c1c3c4d04b33fcad41c111989865d315",
+      "Wan-AI/Wan2.1-VACE-1.3B@574e6a744642ce3bee319afc31496b88bde8aac4",
+      "facebookresearch/sam2@2b90b9f5ceec907a1c18123530e92e794ad901a4 (prior tracking only)"
+    ],
+    "weight_config_tokenizer_assets": [
+      {
+        "path": "wan/Wan2.1_VAE.pth",
+        "bytes": 507609880,
+        "sha256": "38071ab59bd94681c686fa51d75a1968f64e470262043be31f7a094e442fd981"
+      },
+      {
+        "path": "wan/config.json",
+        "bytes": 349,
+        "sha256": "e19df24acf3f440e0aea37d299f22b96f88d164f3349ae696daecd960a35ab1e"
+      },
+      {
+        "path": "wan/diffusion_pytorch_model.safetensors",
+        "bytes": 7146067848,
+        "sha256": "c46a6f5f7d32c453c3983bbc59761ea41cd02ad584fb55d1a7ee2b76145847a2"
+      },
+      {
+        "path": "wan/google/umt5-xxl/special_tokens_map.json",
+        "bytes": 6623,
+        "sha256": "7b8a9f5040adb67b5805abdfd42c1f8d0f3d0e711f10726580eb3789cd0ad61d"
+      },
+      {
+        "path": "wan/google/umt5-xxl/spiece.model",
+        "bytes": 4548313,
+        "sha256": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458"
+      },
+      {
+        "path": "wan/google/umt5-xxl/tokenizer.json",
+        "bytes": 16837417,
+        "sha256": "6e197b4d3dbd71da14b4eb255f4fa91c9c1f2068b20a2de2472967ca3d22602b"
+      },
+      {
+        "path": "wan/google/umt5-xxl/tokenizer_config.json",
+        "bytes": 61728,
+        "sha256": "ed9a3a8b0faa71a70a32847e0435fe036e6e112d4df4edb7bb48a921e344dc05"
+      },
+      {
+        "path": "wan/models_t5_umt5-xxl-enc-bf16.pth",
+        "bytes": 11361920418,
+        "sha256": "7cace0da2b446bbbbc57d031ab6cf163a3d59b366da94e5afe36745b746fd81d"
+      }
+    ],
+    "component_dtype_placement": {
+      "text": "CPU BF16, strict mmap load, both prompts together, release before VAE",
+      "vae": "CPU FP32, separate encoder and decoder lifetimes",
+      "transformer": "CPU BF16 autocast, FP32 norms, time and head, release before decode"
+    },
+    "licenses_verified": false,
+    "cpu": "AMD Ryzen 9 9950X3D",
+    "host_mem_total_kib": 63381616,
+    "licenses": "See qualification.md; runtime, tokenizer and redistribution notices not fully reviewed.",
+    "file_sha256": {
+      "wan_cpu.py": "ba426d1991cfb1cdfdd4136ea82d57748b395c83bc18339e531a6d27852f2d98",
+      "wan-cpu.sh": "ef7b62244607bec0a101ed1b6406ed0d75bd8d1195a487780455c9efc65f1894",
+      "wan_probe.py": "a36579c2fbac397e5951e8ca6c65977642fca413e8fff16dc9eff8d4c4082d44",
+      "wan.lock": "3533c186b1f112dfa58bba8f2917f7cafdd4feab4719bdcdeaf6c2dbbf5bcc1a",
+      "weights.sha256": "65c75fe5bd7d78ea3598887152859314017459290283f3a4d7b0d43f26f2fcfa",
+      "t5.py": "8b0cebf3192c542f92a344255a06c203df3ba24160715899a055cc8de0cd930f",
+      "cpu-t5.py": "263e34a09f0b3e815c6acb19c7ed4845d49eb24bac9fff22ee155239d194ffc8",
+      "wan_qc.py": "06636b9f2ebde0e3048b0c11199e2259ccddf622f9a45e63d87afbe6091af094",
+      "uv.lock": "6af174c82e85371861dc58eaaee78d51a72833455e057ba6432f3930276e79c5"
+    },
+    "revision_scope": "Tracked diff at launch, excluding new scripts. Worker commit records the exact diagnostic scripts after execution. No application worker ran.",
+    "checkpoint_tensor_counts": {
+      "F32": 825,
+      "BF16": 439
+    },
+    "log_sha256": "d52543e947ecf3669019fef0cd8031e7df4dacbfe8eec0e0cef2c17b31678740"
+  },
+  "admission": {
+    "allocation_id": "app-amc-job-8095d759-9a91-4754-a6c3-5baa57de0e37.service",
+    "owner": "Baton local diagnostic, AMC tool",
+    "concurrency": 1,
+    "gpu_memory_limit_bytes": 0,
+    "host_memory_limit_bytes": 15032385536,
+    "load_timeout_seconds": 120,
+    "no_progress_timeout_seconds": null,
+    "whole_job_timeout_seconds": 3000,
+    "swap_limit_bytes": 4294967296,
+    "wait_seconds": 300,
+    "threads": 6,
+    "limits": "120 s for transformer load. Separate alarms: 60 s prerequisites, 300 s text, 600 s per VAE stage, 300 s per guidance evaluation, 30 s raw save. Whole-job limit applies to admitted subprocess, not external media checks.",
+    "host_memory_peak_bytes": 15032385536,
+    "swap_peak_bytes": 1643380736,
+    "process_peak_rss_kib": 9899168,
+    "wall_ms": 367547,
+    "cpu_ms": 1833872,
+    "network": "Isolated loopback, no home, no GPU devices"
+  },
+  "recipe": {
+    "primitive": "localized_edit",
+    "recipe_id": "wan-vace-1.3b",
+    "profile_id": "atlas-cpu-832x480-9f-unipc4",
+    "profile_sha256": "ca8a2867f6dc788812dcd61c96ea6d1ca2e4fccb5fd25d8656cf4c545aefde03",
+    "scheduler": "FlowUniPCMultistepScheduler",
+    "steps": 4,
+    "guidance": 5,
+    "seed": 17,
+    "prompt_sha256": "08c8cc46db2fca1ffe68a019029a301d2d0e4452e02e1307943da7228b1cae12",
+    "source_parent_sha256": "003864e3efa106d3713c9f59700a5983067538ddbd11188b841795b3e4409fe0",
+    "effective_matte_sha256": "d1e9677dcd9602d77d2bd8ce6dd1d56ef6b1c42e99a912fa36bc677627f7b5f2",
+    "reference_sha256": [],
+    "control_sha256": [
+      "1f52ccdae1e5ece48ade7ee38169a3e282121a5bcb5c23af3760b3d6bddaf953"
+    ],
+    "consumed_controls": [
+      "SAM binary mask; no references, depth or edges"
+    ],
+    "mask_white_means_generated_verified": true,
+    "native_width": 832,
+    "native_height": 480,
+    "native_fps_num": 16,
+    "native_fps_den": 1,
+    "native_frame_count": 9,
+    "post_preprocessing_tensor_shapes": {
+      "chart": [
+        3,
+        9,
+        480,
+        832
+      ],
+      "mask": [
+        1,
+        9,
+        480,
+        832
+      ],
+      "condition": [
+        96,
+        3,
+        60,
+        104
+      ],
+      "text": [
+        2,
+        512,
+        4096
+      ],
+      "latent": [
+        16,
+        3,
+        60,
+        104
+      ]
+    },
+    "project_fps_num": 24,
+    "project_fps_den": 1,
+    "project_range_start": 0,
+    "project_range_end_exclusive": 14,
+    "project_canvas": [
+      832,
+      480
+    ],
+    "content_rectangle": [
+      0,
+      0,
+      832,
+      480
+    ],
+    "spatial_transform_id": "identity",
+    "clock_map_id": "7c040b9e570b9ca13beca3d1e3657dfc2ae0690b6dc413c2fe18b19cdfdbdb6a",
+    "color_transform_ids": [
+      "Rec.709 RGB16 via DISPLAY to full-range sRGB8",
+      "sRGB8 x 257 via REC709 to RGB16"
+    ],
+    "finalization_mode": "none; offline diagnostic only",
+    "shift": 3,
+    "context_scale": 1,
+    "expansion": false,
+    "prompt": "Change the moving circle to matte copper",
+    "negative_prompt_sha256": "ce96e0324e4b54ce4b6e867f669ca520952e1a34cc116543516b1897f0d3c47e",
+    "timesteps": [
+      999,
+      899,
+      749,
+      499
+    ],
+    "mask_scope": "White enters reactive branch. Unpacked mask channels match native frames 1, 4 and 7. No promise of raw exterior equality. Dilation 1 and feather 3 applied only at composite.",
+    "sample": [
+      0,
+      1,
+      3,
+      4,
+      6,
+      7,
+      9,
+      10,
+      12
+    ],
+    "crop": [
+      0,
+      0,
+      1,
+      2,
+      2,
+      3,
+      4,
+      4,
+      5,
+      6,
+      6,
+      7,
+      8,
+      8
+    ],
+    "input_sha256": {
+      "inputs/source.mp4": "5ad7d6fd46be4d805bc5e474e42f4bd343030073aadc6fe418e61bc7eed38803",
+      "inputs/chart.mp4": "9766536e68d87cf8509837c06877f1eb7733f99c7d35ab4cc302ab013adbd320",
+      "controls3/masks.gray": "a87c3999c7e46c696ca93f4374e5eda7f4c04a6160d6e0b8e0b0027ff1840d4f",
+      "controls3/mask.mp4": "79cdd99e0b5c1d1f1e85d92e6f97bf8cb2091663ae744914339477c60c994780"
+    },
+    "input_excerpt_sha256": {
+      "chart.mp4": "8306d70c7280cfb87ddc278fa123e24978a757556d4e7f7370c41a95f329cfb3",
+      "mask.mp4": "1f52ccdae1e5ece48ade7ee38169a3e282121a5bcb5c23af3760b3d6bddaf953"
+    }
+  },
+  "hypothesis": "Sequential CPU placement with SDPA can complete one masked diagnostic without a free GPU.",
+  "change_from_prior_attempt": "After the Q1 GPU VAE allocation failure and single-frame CPU encode, keep the same SDPA adaptation, move all compute to the host, remove eager CUDA default from the isolated T5 import and run the complete nine-frame schedule.",
+  "stages": {
+    "text_encoding": {
+      "status": "complete",
+      "elapsed_ms": 8136,
+      "peak_gpu_allocated_bytes": null,
+      "peak_gpu_reserved_bytes": null,
+      "error": null
+    },
+    "input_conditioning_vae": {
+      "status": "complete",
+      "elapsed_ms": 68060,
+      "peak_gpu_allocated_bytes": null,
+      "peak_gpu_reserved_bytes": null,
+      "error": null
+    },
+    "full_diagnostic_or_preview_denoising": {
+      "status": "complete",
+      "elapsed_ms": 220257,
+      "peak_gpu_allocated_bytes": null,
+      "peak_gpu_reserved_bytes": null,
+      "error": null,
+      "evaluations_ms": {
+        "t=999:positive": 36666,
+        "t=999:negative": 26594,
+        "t=899:positive": 25399,
+        "t=899:negative": 25980,
+        "t=749:positive": 26062,
+        "t=749:negative": 27209,
+        "t=499:positive": 25696,
+        "t=499:negative": 26651
+      },
+      "scope": "Sum of eight guidance evaluations only; scheduler time not separately measured.",
+      "load_ms": 675
+    },
+    "learned_output_vae": {
+      "status": "complete",
+      "elapsed_ms": 56018,
+      "peak_gpu_allocated_bytes": null,
+      "peak_gpu_reserved_bytes": null,
+      "error": null
+    },
+    "save_and_probe": {
+      "status": "complete",
+      "elapsed_ms": null,
+      "peak_gpu_allocated_bytes": null,
+      "peak_gpu_reserved_bytes": null,
+      "error": null,
+      "raw_save_ms": 37,
+      "scope": "MP4 encode and probe included in launcher timestamps, not separately timed."
+    },
+    "canonical_composite": {
+      "status": "complete",
+      "elapsed_ms": null,
+      "peak_gpu_allocated_bytes": null,
+      "peak_gpu_reserved_bytes": null,
+      "error": null,
+      "scope": "Separate offline QC after generation; not part of the AMC reservation."
+    }
+  },
+  "outputs": {
+    "raw_generated_artifacts": [
+      {
+        "path": ".work/qualification/2026-12-15-wan/cpu-nine/generated.rgb",
+        "sha256": "c9c1a87a6021d7a2d839990f7b4d153e085bcb8ab9c28f91772212217ad4bb53"
+      },
+      {
+        "path": ".work/qualification/2026-12-15-wan/cpu-nine/generated.mp4",
+        "sha256": "fd228d7a6b6de3314aefbe223315b44516fea40e1edf2deb8677ea8260b2fd7b"
+      }
+    ],
+    "canonical_frame_hashes": [
+      "6c2b00fcf515add3d8fc22ed5bd4ad53a5d7f91962cfe1d7caea83a676dcb40f",
+      "3cd84c3c12904f68b5f272456d0abaf01464314075c5b4b2faebf93608f31021",
+      "0a7f98aa66b48130d49f9ccbca6805efccefe8fc5b0c99ab725abc0dc0cfbe0d",
+      "02e4625685a0f8d8f04b62b57564b53df8bacecc7eb96f1f8a3c7af747ff106c",
+      "1ffebe24887b711d7c172cddb147ef357cf7335e3e6234ba3f49063b807d1daa",
+      "49e1c8d6742286ff0fcab7623d2ec757e56534fe928a5c896928923a09bb9e5c",
+      "9a39b06895eb6d08b14f457f33fa18265db4ff6926a3484bafa1d7a04251c404",
+      "336e53cf336de994be3b013b6211be74d5b19c4f259a7ff7581e483cdc957280",
+      "c223e3438b84d796c70588357bf50576d0849cc5ed8875b75e599d80b24fae2a",
+      "91bc3e4a474d328a434fb7052a258227245dc2f807982ff6f7f647f381933424",
+      "e3f80dd74d6cc9eed1d03c6f8a9be1553cbca781dc2879b76d5f58f3ff499b37",
+      "76dd9e881aea5515f9f6b9f60fcc8dee66250819bf4ccf15762c346686e8c283",
+      "98ae3a98322a46c3e31429b03c1c5d789efc14d696c91b28bd481774c458c6d0",
+      "aafbff107430cfc5a3dfe3fdaeeddd96046eca973ac43e4447e536b64be808ba"
+    ],
+    "proxy": {
+      "path": ".work/qualification/2026-12-15-wan/diagnostic-review/composite.mp4",
+      "sha256": "5ddebbee2f42218ba71f38ea02dca926b6fc910f35c296ba9f02cb94d4aeca1d"
+    },
+    "contact_sheet": {
+      "path": ".work/qualification/2026-12-15-wan/diagnostic-review/contact.png",
+      "sha256": "00e4b27dfce685fba87c7e5717490a1341b1dfecdd93aa9ec86c72765fd1fcc7"
+    },
+    "media_probe": {
+      "path": ".work/qualification/2026-12-15-wan/cpu-nine/probe.json",
+      "sha256": "46e4c8be1339c0d60ae00083699ed4a879bb0649db41c85aa193a7d7e140744c"
+    },
+    "actual_project_frame_count": 14,
+    "canonical_audio_sample_count": 0,
+    "duration": "9/16 s generated; 14/24 s project excerpt by sample hold. Video only.",
+    "qc": {
+      "path": ".work/qualification/2026-12-15-wan/diagnostic-review/qc.json",
+      "sha256": "fd484066200c9ac2db9751b38fd44376138ad69f3d411b8b67f6c46668fe6575"
+    },
+    "canonical_rgb16": {
+      "zero": {
+        "exterior_samples": 16773120,
+        "mismatches": 0,
+        "changed_samples": 0
+      },
+      "binary": {
+        "exterior_samples": 15561030,
+        "mismatches": 0,
+        "changed_samples": 1212090
+      },
+      "feather": {
+        "exterior_samples": 15439356,
+        "mismatches": 0,
+        "changed_samples": 1331936
+      },
+      "graded_feather": {
+        "exterior_samples": 15439356,
+        "mismatches": 0,
+        "changed_samples": 1333762
+      }
+    },
+    "sequences_sha256": {
+      "parent": "003864e3efa106d3713c9f59700a5983067538ddbd11188b841795b3e4409fe0",
+      "graded_parent": "78b115d81f11b91e444ee2c29143071ceadc656aac74839eecbc8ba7d4719295",
+      "binary": "5ee4956e28b9da387c7e6089dfeaadb06858e65af03f09dbc247e91fc107dad5",
+      "feather": "d1e9677dcd9602d77d2bd8ce6dd1d56ef6b1c42e99a912fa36bc677627f7b5f2",
+      "zero": "9ae219489ba039f11c74c6a02ad2ba352a31f48f47c728f6cf5ea0d9e666e094",
+      "graded_feather": "d1e9677dcd9602d77d2bd8ce6dd1d56ef6b1c42e99a912fa36bc677627f7b5f2",
+      "binary_out": "e65620fb009f9c88a8f9a12f4192c9c326f7cb90a753713d3f9fe136c1b0accf",
+      "zero_out": "003864e3efa106d3713c9f59700a5983067538ddbd11188b841795b3e4409fe0",
+      "feather_out": "2f485818d8672aa9da75f567f97700304fa35cb127f85f509d5401147057d319",
+      "graded_feather_out": "4cc93d213bac42cd1a4b7b13cc04a5dfa99eee216c96dda7ea202ddd1452954f"
+    },
+    "sequence_encoding": "Concatenated row-major little-endian uint16 frames in project order. Parent and _out are RGB, mask names are alpha. Graded parent: exposure +0.25, grade defaults otherwise. Reuse same generated patch.",
+    "raw_native_exterior_srgb8_changed_samples": 8827701,
+    "masked_srgb8_median": [
+      [
+        116,
+        110,
+        96
+      ],
+      [
+        113,
+        108,
+        94
+      ],
+      [
+        111,
+        106,
+        94
+      ],
+      [
+        114,
+        108,
+        96
+      ],
+      [
+        115,
+        109,
+        97
+      ],
+      [
+        117,
+        109,
+        97
+      ],
+      [
+        119,
+        109,
+        95
+      ],
+      [
+        119,
+        109,
+        95
+      ],
+      [
+        120,
+        109,
+        94
+      ]
+    ]
+  },
+  "acceptance": {
+    "runtime_complete": "pass",
+    "semantic_edit": "unqualified",
+    "temporal_quality": "not_reviewed",
+    "outside_support_equality": "pass_for_diagnostic_only",
+    "outside_support_mismatch_count": 0,
+    "outside_support_max_abs_diff": 0,
+    "source_hashes_unchanged": true,
+    "product_integration": "not_run",
+    "proxy_acceptance_id": null,
+    "final_acceptance_id": null,
+    "human_reviewer": null,
+    "inspection": "Contact sheet: circle becomes muted brown with a soft rim, not a convincing matte copper. No human acceptance, second edit, resize or application final."
+  },
+  "timing": {
+    "dispatch_to_scrubbable_ms": null,
+    "machine_path_ms": null,
+    "user_wall_ms": null,
+    "human_pause_ms": null,
+    "machine_path_overlap_accounting": "Not an application or throughput run. Outer UTC timestamps have one-second precision and include input hashing, staging, admission and media validation. AMC wall time covers only the admitted subprocess. QC followed separately."
+  },
+  "cost": {
+    "policy_id": "local-only",
+    "quote_id": null,
+    "authorization_id": null,
+    "actual_cost": 0,
+    "currency": "USD",
+    "paid_external_execution": false
+  },
+  "failure_classification": null,
+  "next_action": "Obtain exclusive GPU admission, qualify that backend and measure the 81-frame, 50-step preview. No application profile enabled.",
+  "qualification_claims": [
+    "Q2 complete on Atlas CPU with this fixture and schedule only"
+  ],
+  "continuation": {
+    "BC-004": "actual_complete_generation_runtime",
+    "BC-005": "not_needed",
+    "BC-006": "blocked"
+  },
+  "profile_digest_method": "SHA-256 of recipe with profile_sha256 null, sorted compact JSON (ensure_ascii=True)"
+}

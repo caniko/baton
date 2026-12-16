@@ -4,8 +4,9 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
-node_modules/
-dist/
+ui/web
+ui/dist/
+ui/target/
+ui/native
 openapi.json
-web/src/contract.ts
 .baton/

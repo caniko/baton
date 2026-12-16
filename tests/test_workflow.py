@@ -773,3 +773,80 @@ os._exit(73)
         version["canonical"],
         "late final retained but not selected",
     )
+
+
+def test_api_selected_only_lineage_brief_and_waveform(isolated, tmp_path):
+    w = Workspace((160, 90))
+    w.send(w.route + "/demo")
+    w.work()
+    s = w.read()
+    src = next(iter(s["sources"].values()))
+    sh = s["shots"][0]
+
+    # Streamed waveform endpoint
+    wf_resp = w.client.get(f"sources/{src["id"]}/waveform", params={"project": w.p, "buckets": 16})
+    assert wf_resp.status_code == 200
+    assert len(wf_resp.json()["peaks"]) == 16
+
+    # Lineage import + read endpoint
+    lin_payload = {
+        "studio_shot_id": "api_ep01_sh001",
+        "characters": [
+            {
+                "character_id": "char-01",
+                "revision_id": "2",
+                "asset_sha256": "a" * 64,
+                "identity_constraints": {"palette": "warm"},
+                "reference_hashes": ["b" * 64],
+            }
+        ],
+        "audio_manifests": [{"id": "aud-1", "sha256": "c" * 64, "sample_rate": 48000}],
+    }
+    w.send(w.route + "/lineage", lin_payload)
+    lin_get = w.client.get(w.route + "/lineage").json()
+    assert lin_get["studio_shot_id"] == "api_ep01_sh001"
+    sealed = lin_get["upstream_sha256"]
+
+    # Studio brief import + export endpoint (1-based inclusive)
+    brief_in = {
+        "id": "api_ep01_sh001",
+        "rate": "30000/1001",
+        "shots": [{"studio_shot_id": "api_ep01_sh001", "frameRange": [1, 12]}],
+        "markers": [{"frame_1based": 3, "name": "beat_a", "color": "CYAN"}],
+    }
+    w.send(w.route + "/studio-brief", brief_in)
+    brief_out = w.client.get(w.route + "/studio-brief").json()
+    assert brief_out["shots"][0]["source_range_1based_inclusive"] == [1, sh["end"]]
+    assert brief_out["markers"][0]["name"] == "beat_a"
+
+    # Trim, select original, and trigger selected_only export through API + worker
+    w.send(w.route + "/timeline-revisions", {"action": "trim", "target": sh["id"], "start": 2, "end": 10})
+    w.send(w.route + "/timeline-revisions", {"action": "original", "target": sh["id"]})
+    w.send(
+        w.route + "/exports",
+        {
+            "mode": "selected_only",
+            "formats": ["hevc", "png_sequence", "wav", "otio", "edl"],
+            "hevc_bit_depth": 10,
+            "frame_origin": 1,
+        },
+    )
+    w.work()
+    s2 = w.read()
+    exp = s2["exports"][-1]
+    assert exp["mode"] == "selected_only"
+    archive = verified(exp["artifact"])
+    with ZipFile(archive) as z:
+        names = set(z.namelist())
+        assert "handoff-manifest.json" in names
+        assert "timeline.otio" in names
+        assert "timeline.edl" in names
+        assert "delivery/sequence_hevc.mp4" in names
+        assert "provenance.json" not in names
+        assert not any(n.endswith(".webm") for n in names)
+        hm = json.loads(z.read("handoff-manifest.json"))
+    assert hm["mode"] == "selected_only"
+    assert hm["studio_shot_id"] == "api_ep01_sh001"
+    assert hm["frame_count"] == 8
+    assert hm["upstream_lineage"]["upstream_sha256"] == sealed
+    assert [d["kind"] for d in hm["upstream_lineage"]["edit_deltas"]] == ["trim", "original"]

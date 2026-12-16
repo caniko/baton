@@ -1,6 +1,6 @@
-# Candidate profiles · 2026-12-14 · disabled
+# Candidate profiles · 2026-12-15 · disabled
 
-Atlas ran real tracking and depth inference, **not** a video edit or restyle. Only public, ungated SAM and Depth Small weights were fetched. Their bytes matched the [SHA-256 inventory](weights.sha256). The eight Wan entries are published LFS hashes or hashes of upstream configuration files, not a local checkpoint verification. No terms accepted, private data transferred or paid calls. All versions and measurements below were checked on 2026-12-14.
+Atlas ran tracking, depth, the [Wan prerequisite probe](#wan-prerequisites--2026-12-15) and a [nine-frame CPU diagnostic](#nine-frame-cpu-diagnostic--2026-12-15). Nomad completed the [five-second offline preview](#five-second-result) but missed the requested color and size. No approved edit or global restyle. The 2026-12-14 tests used public SAM and Depth Small weights. On December 15 the eight public, ungated Wan files also matched the [SHA-256 inventory](weights.sha256). No terms accepted, private data transferred or paid calls.
 
 | Candidate | Source and evidence | Missing before enabling |
 |---|---|---|
@@ -36,7 +36,102 @@ An earlier combined run failed while serializing NumPy counts. The probe now con
 
 Ran the unmodified [video processor](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/wan/utils/vace_processor.py#L187-L273) (`3fc56687d1d6204cc9603625238f20a8453f7d89f38efff11c3353ac7ab83e36`) in a separate CPU-only network namespace with [Decord 0.6.0](https://pypi.org/project/decord/0.6.0/) (Linux x86-64 wheel `51997f20be8958e23b7c4061ba45d0efcd86bffd5fe81c695d0befee0d442976`). `VaceVideoProcessor((4,16,16), 480*832, 480*832, 16, 16, True, 32760, True).load_video_pair` returned IDs 0–80 and `[3,81,480,832]` tensors for chart/mask and separately depth/edges. Undoing normalization reproduced every RGB24 hash. The reader reports **16.099379** from the last frame midpoint, not the 16 fps editorial clock. Keep the explicit sample and crop maps. Pair decoding does not mean the denoiser accepts two structural controls.
 
-## Blocked: actual generation
+## Wan prerequisites · 2026-12-15
+
+**Q1 only.** [Probe](wan-probe.sh) · [attention and VAE checks](wan_probe.py) · [wheel lock](wan.lock) · [result and failed allocation](wan-probe.log). Application baseline `acc88f4`. The probe does not run inside the application or enable a worker.
+
+The final VACE snapshot under `$Q/wan` totals 19,037,052,576 bytes. The local checkpoint hashes match the published LFS hashes. Set `R` to `.work/qualification/2026-12-15-wan`. The [upstream archive](https://codeload.github.com/Wan-Video/Wan2.1/tar.gz/9737cba9c1c3c4d04b33fcad41c111989865d315) has SHA-256 `c3fd208c5b1169023ff024eeb56af6b75e6a4515ade74f871924eeee03e7ebd6`. Extract its `wan/` subtree as `$R/wan` without editing it. The script checks the tree, inventory, chart and mask. On a fresh setup, install into a new private `$R/packages`:
+
+```sh
+uv pip install --only-binary=:all: --require-hashes -r evidence/FO-002/wan.lock \
+  --python /data/nvme0/models/animation/.venvs/sam2/bin/python --target "$R/packages"
+bash evidence/FO-002/wan-probe.sh "$Q" "$R" "$WORKER_TOML"
+```
+
+The isolated process loaded NumPy 1.26.4, Transformers 4.51.3 and Diffusers 0.33.1 from the overlay, Torch 2.14.1+rocm7.2 from the read-only SAM runtime and Wan from the pinned tree. No change to serving packages. Wan's `LICENSE.txt` matched the Apache-2.0 hash above. The overlay includes LGPL-3.0 EasyDict and MPL-2.0 Certifi. Local testing is not a full dependency, tokenizer or redistribution clearance.
+
+- Canix admitted a shared desktop probe, not an exclusive job. AMC `tool` limited RAM to 6 GiB and reported a 4 GiB swap ceiling. Bubblewrap exposed no external network, host home or output directory. The PyTorch GPU cap stayed at 25%, with an 8 GiB free floor at launch.
+- With both FlashAttention implementations absent, the probe substituted PyTorch SDPA at the actual model binding. Only batch one, global, noncausal attention with BF16 values. Maximum absolute differences against explicit FP32 attention on BF16 inputs were 0.00355 with all keys and 0.00363 with five padding keys excluded. Block zero's checkpoint self- and cross-attention produced finite BF16 `[1,1560,1536]` outputs. Peak GPU allocation: 167,245,312 bytes.
+- The first FP32 GPU VAE encode failed in `conv3d` requesting 3.86 GiB. The second probe kept FP32 but placed the VAE on the CPU, used four OpenMP threads instead of two and extended the deadline from 90 to 180 seconds. Peak process RSS: 5,668,696 KiB. Both logs retain upstream warnings in `$R/q1.log` and `$R/q1-host-vae.log`.
+- The tokenizer produced eight tokens. The reader returned IDs 0–80 and 2,343,308 white samples. Only frame zero entered both learned VAE branches. Its `[96,1,60,104]` context contained 28,912 white samples. Unpacking the 64 mask channels reproduced the input support exactly. The inactive branch decoded to a finite, nonconstant `[3,1,480,832]` tensor. **No T5 inference, denoising, generated frame, quality measurement or batch benchmark.**
+
+## Nine-frame CPU diagnostic · 2026-12-15
+
+**Atlas CPU diagnostic (Q2).** [Attempt and hashes](cpu-nine.json) · [run log](wan-cpu.log) · [launcher](wan-cpu.sh) · [model](wan_cpu.py) · [composite checks](wan_qc.py). The [nine-frame diagnostic](continuation.json) used the first nine native samples of the synthetic chart and its SAM mask. The circle turned muted brown with a soft rim. It did not convincingly match the requested matte copper. No human review, application approval or final.
+
+The worker ran offline on Atlas with six CPU threads and no GPU devices. AMC admitted one worker for up to 3,000 s. It ran for 367.547 s, reached its 14 GiB memory limit and used up to 1,643,380,736 bytes of swap. The launcher took about 403 s including staging, hashing and media checks. These are diagnostic timings, not a preview or batch estimate. No Nomad run was needed.
+
+- The reader kept IDs 0–8. Use the encoded 16 fps, not the midpoint estimate of 16.941176. UMT5 encoded both prompts in BF16. The FP32 VAE and mask produced a `[96,3,60,104]` context. Unpacking its mask channels reproduced frames 1, 4 and 7 exactly.
+- The transformer used CPU BF16 autocast with FP32 norms, time layers and output head. All eight guidance evaluations completed in 220.257 s total across four UniPC steps. Guidance 5, shift 3, seed 17, control scale 1. Learned FP32 decode produced nine distinct 832×480 frames. The lossless MP4 decoded byte-for-byte to the saved RGB24.
+- Raw generation changed 8,827,701 sRGB8 channel samples outside the binary mask. The project clock maps those nine frames to `[0,14)` at 24 fps by holding samples. For each project frame, the compositor used that frame's RGB16 parent and project-rate SAM mask. No resize or audio.
+- Across 56 stored RGB16 frames, all 63,212,862 zero-alpha channel samples matched their immediate parent exactly. Cases: zero mask, binary mask, dilation 1 with feather 3, and the same feathered patch over a parent graded at +0.25 exposure. The last case reused the patch, not a second model run. Equality applies before delivery encoding.
+
+For playback, open `$R/playback/generated-preview.mp4` (H.264) or `$R/playback/generated-preview.webm` (VP9). Both use 8-bit 4:2:0 and contain the same nine generated frames at 16 fps. Turn on repeat: the clip lasts 0.5625 seconds. Chromium played all nine frames and sought to 0.25 seconds in both copies.
+
+Keep `$R/cpu-nine/generated.mp4` for byte comparisons. Its lossless RGB H.264 profile does not play in every viewer. The masked result is `$R/diagnostic-review/composite.mp4`. In `$R/diagnostic-review/contact.png`, columns show the parent, raw generation and feathered composite at project frames 0, 6 and 12.
+
+To recheck the saved generation without running inference, use a new output directory. The command writes both playback copies and their hashes in `qc.json` alongside the composite checks:
+
+```sh
+PYTHONPATH="$PWD" .venv/bin/python evidence/FO-002/wan_qc.py "$Q" "$R/cpu-nine" "$R/recheck"
+```
+
+For a new attempt, keep the upstream tree intact. Copy `$R/wan/modules/t5.py` to `$R/cpu-t5.py` and replace only `device=torch.cuda.current_device(),` on line 478 with `device='cpu',` to avoid initializing CUDA at import. The launcher verifies both hashes and mounts the copy read-only. Use the same `BATON_HOME`, runtime and inputs as above and a fresh destination:
+
+```sh
+bash evidence/FO-002/wan-cpu.sh "$Q" "$R" "$WORKER_TOML" "$R/new-attempt"
+```
+
+## Nomad CUDA qualification · 2026-12-15
+
+Atlas could not admit the full run: its exclusive GPU lock was busy and Hub reported a reconciling claim. The shared desktop probe did not authorize generation. On Nomad, Canix switch `20261215T220541-7cd8cb` activated the attached-only Baton slice and `baton-cuda-python`. The worker requires both compute leases, a 16 GiB RAM limit, zero swap, the exclusive `nomad-4090l` lock and a fresh GPU measurement. No eviction or override.
+
+### Nomad inputs · 2026-12-15
+
+The initial 16 GiB request timed out when Nomad admitted only `phemus` and Hub reported 10 GiB of usable RAM. After activation, Hub advertised `baton` and admitted the [launcher](wan-cuda.sh). A free Hub slot does not imply a free GPU. The installed worker refused a busy device, then a separate 180 s wait expired before Python started. The next launch followed a natural lock release.
+
+Atlas staged the fixed chart prompt separately to avoid loading the 11,361,920,418-byte UMT5 checkpoint on Nomad. The initial 14 GiB request timed out before execution. With an 8 GiB AMC limit and three CPU threads, [the same text encoder](wan_cpu.py) ran offline in 14.803 s with zero swap. The positive and negative BF16 tensors (`[8,4096]` and `[126,4096]`) matched after reload. `prompt.safetensors` has SHA-256 `5e765467d214968e37f7adf4c9c87c6f934172a87b848c28aae042660df4a8ba`. Verify the prompt, negative prompt hash and UMT5 hash in its metadata. Count this as a separate stage, never as a fresh end-to-end benchmark.
+
+`$R/nomad-input` on Atlas contains only the tensors, VAE, diffusion weights, configuration and the two chart/mask pairs. Check `checksums.sha256` (SHA-256 `7026c35e0a8ceb29d37f5be104aa6b7af9123bd92874b919eb1f7fc1575ee26c`) before use. All eight inputs matched on both hosts.
+
+On attached Nomad, use a new private `STAGE` directory from `mktemp -d /var/tmp/baton-wan.XXXXXXXX` in an admitted job. Copy only `nomad-input`, `nomad-overlay` (Decord 0.6.0 and EasyDict 1.13), `nomad-overlay.sha256`, the unmodified `wan` tree and `LICENSE.txt` over the direct link. Keep weights off the backup volume. A FIFO streams the inputs into the offline worker's private tmpfs. The [CUDA script](wan_cuda.py) checks the source, overlay and model hashes before loading them. From a clean Baton checkout on Atlas:
+
+```sh
+canix host compute run --nomad-only --project baton --memory 16GiB --wait=90s -- \
+  bash evidence/FO-002/wan-cuda.sh "$STAGE" diagnostic
+```
+
+**[Nine-frame diagnostic](nomad-nine.json).** Revision `560d8ce`, Python 3.14.8, PyTorch 2.14.1+cu130, RTX 4090 Laptop. Fused PyTorch SDPA matched the explicit reference within 0.00363, including trimmed padding. Both checkpoint attention layers ran. The CUDA FP32 VAE encoded both branches and decoded the inactive frame. The nine-frame mask unpacked to frames 1, 4 and 7. Four UniPC steps with both guidance branches took 10.363 s including transformer load. Learned decode produced nine distinct frames. The circle looked warm gray, not copper.
+
+Copy back the printed `generated.rgb` and verify its SHA-256. Place the matching chart and mask alongside it. Encode the RGB master at 16 fps with the pinned FFmpeg and run the [checker](wan_qc.py) without `--preview` for the diagnostic. Use `preview` instead of `diagnostic` in the launch command only after verifying the short run. Keep each result in a new private `RUN` directory:
+
+```sh
+"$BATON_HOME/tools/ffmpeg" -nostdin -v error -xerror -threads 2 -filter_threads 2 \
+  -f rawvideo -pix_fmt rgb24 -s 832x480 -r 16 -i "$RUN/generated.rgb" \
+  -threads 2 -c:v libx264rgb -crf 0 "$RUN/generated.mp4"
+```
+
+### Five-second result
+
+**[Execution complete, edit rejected on inspection](nomad-preview.json).** The request was “Change the moving circle to matte copper.” Wan made a smaller, cream-colored disk. Across 120 frames its bright region measured 130–137 pixels wide against a 193-pixel original. The center differed by up to 9.37 pixels. A faint outline of the original circle remains in the feathered composite. These measurements use the chart's contrasting colors, not a general shape detector or a human rating.
+
+- **Playback:** open `$R/nomad.f473W46w/preview02-qc/composite.mp4` for the masked result or `generated-preview.mp4` and `generated-preview.webm` in the same directory for the raw generation without padding. Chromium 158 played all three to the end and sought to the midpoint without a decode error. `contact.png` shows parent, generation and composite at frames 0, 30, 60, 90 and 119.
+- **Runtime:** after a busy-lock timeout, the next admitted job ran from 22:49:29 to 23:17:46 UTC. The 832×480 input needed no resize. FP32 conditioning took 36.381 s. Fifty UniPC steps (100 guidance evaluations, shift 3, guidance 5, seed 17) took 1,583.175 s including transformer load. Learned decode took 32.747 s. Peak PyTorch allocation was 10,933,465,600 bytes. The unit peaked at 11,145,760,768 bytes of RAM with zero swap. This one shot excludes the separate Atlas text stage, transfer and QC. It is not a batch benchmark.
+- **Preservation:** the lossless RGB master decoded exactly to all 81 generated frames. Raw generation changed 53,712,509 exterior sRGB8 channel samples. After mapping to 120 project frames, the four stored RGB16 variants preserved all 541,741,830 zero-alpha channel samples. This includes the same patch over a graded parent. It does not imply equality after lossy encoding.
+
+Keep the profile disabled. The run did not test occlusion, references, joint depth and edge control, application approvals or finalization. Test an explicit copper appearance and size reference on the short chart before spending another full schedule. Treat it as a new profile.
+
+### Checking five-second playback
+
+For `RUN`, use a private directory with the full `chart.mp4`, `mask.mp4`, generated RGB24 `generated.rgb` and its lossless `generated.mp4`. Use a new output directory:
+
+```sh
+PYTHONPATH="$PWD" .venv/bin/python evidence/FO-002/wan_qc.py --preview "$Q" "$RUN" "$R/preview-qc"
+```
+
+The checker verifies 81 frames, including a final chart and mask sample repeating project frame 118. Playback omits the pad. It writes 80 frames at 16 fps for the generated copies and 120 frames at 24 fps for the masked composite. The nine-frame diagnostic was rejected in this mode. An inverted edge clip exercised the full mapping and all four exterior checks. That clip tests timing and compositing, **not inference**.
+
+### Original 2026-12-14 baseline and proposed preview
 
 The [Wan model](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/wan/modules/model.py#L143-L150) calls [FlashAttention directly](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/wan/modules/attention.py#L93-L116). Neither implementation, Diffusers nor Transformers is installed in this runtime. [Wan requires NumPy below 2](https://github.com/Wan-Video/Wan2.1/blob/9737cba9c1c3c4d04b33fcad41c111989865d315/requirements.txt), incompatible with the installed adapter's NumPy floor. Do not modify the serving environment. [FlashAttention documents RDNA 3 support](https://github.com/Dao-AILab/flash-attention/blob/0ec99dcc0c12e4f3124f9d7d19931b55a5c8f2b0/README.md#L146-L175), not a tested wheel here.
 

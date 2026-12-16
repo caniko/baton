@@ -1,0 +1,6 @@
+[build]
+locked = true
+filehash = true
+
+[tools]
+wasm_bindgen = "0.2.129"

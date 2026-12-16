@@ -1,12 +1,15 @@
+import itertools
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from time import time
 
 from . import db
 from .clock import duration, windows
 from .codec import BUILD, preview_size
-from .sam import tracker_profile
+from .color import normalize_color_space
+from .sam import plan_tracking_chunks, tracker_profile
 from .store import Problem, digest, require, uid
+from .studio import ensure_lineage, import_lineage, record_edit_delta
 
 TARIFF = "local-no-external-spend-v1"
 PROFILE = {
@@ -26,7 +29,7 @@ BLOCKED = {
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def record(**values):
@@ -35,9 +38,12 @@ def record(**values):
 
 
 def project(s, x):
+    data = dict(x)
+    cs = normalize_color_space(data.pop("color_space", "rec709"))
     s.update(
         schema_version="1.0",
-        **x,
+        **data,
+        color_space=cs,
         shots=[],
         sources={},
         assets={},
@@ -50,8 +56,11 @@ def project(s, x):
         reviews=[],
         exports=[],
         artifacts={},
+        markers=[],
+        studio_brief=None,
         timeline=uid(),
     )
+    ensure_lineage(s)
 
 
 def get(items, key):
@@ -66,18 +75,23 @@ def shot(s, key, editable=True):
     return item
 
 
-def new_shot(source, a, b):
-    return dict(
-        id=uid(),
-        revision=uid(),
-        source=source,
-        start=a,
-        end=b,
-        locked=False,
-        note=None,
-        preview=None,
-        selection=None,
-    )
+def new_shot(source, a, b, *, studio_shot_id=None, reel=None):
+    sh = {
+        "id": uid(),
+        "revision": uid(),
+        "source": source,
+        "start": a,
+        "end": b,
+        "locked": False,
+        "note": None,
+        "preview": None,
+        "selection": None,
+    }
+    if studio_shot_id is not None:
+        sh["studio_shot_id"] = studio_shot_id
+    if reel is not None:
+        sh["reel"] = reel
+    return sh
 
 
 def extent(sh):
@@ -91,12 +105,21 @@ def snapshot(s):
 def edit(s, x):
     strip = s["shots"]
     key, action = x["target"], x["action"]
+    delta_before = None
+    delta_after = None
+    delta_shot_id = key
+    delta_rev = None
     if action == "insert":
         src = get(s["sources"], key)
-        strip.append(new_shot(key, 0, src["count"]))
+        created = new_shot(key, 0, src["count"])
+        strip.append(created)
+        delta_shot_id = created["id"]
+        delta_rev = created["revision"]
+        delta_after = {"source": key, "range": [0, src["count"]]}
     else:
         sh = shot(s, key)
         i = strip.index(sh)
+        delta_before = {"index": i, "source": sh["source"], "range": [sh["start"], sh["end"]]}
         if action == "move":
             j = x["index"]
             require(0 <= j < len(strip), "Invalid destination")
@@ -107,8 +130,12 @@ def edit(s, x):
                 409,
             )
             strip.insert(j, strip.pop(i))
+            delta_rev = sh["revision"]
+            delta_after = {"index": j}
         elif action == "remove":
             strip.pop(i)
+            delta_rev = sh["revision"]
+            delta_after = {"removed": True}
         elif action == "original":
             sh["selection"] = "original"
             sh["preview"] = None
@@ -121,24 +148,57 @@ def edit(s, x):
                     artifact=s["sources"][sh["source"]]["canonical"],
                 )
             )
+            delta_rev = sh["revision"]
+            delta_after = {"selection": "original"}
         elif action == "trim":
             a, b = x["start"], x["end"]
             require(
                 b is not None and 0 <= a < b <= s["sources"][sh["source"]]["count"],
                 "Invalid source range",
             )
+            preserved_studio_id = sh.get("studio_shot_id")
+            preserved_reel = sh.get("reel")
             sh.pop("mask", None)
-            sh.update(new_shot(sh["source"], a, b))
+            sh.update(
+                new_shot(
+                    sh["source"],
+                    a,
+                    b,
+                    studio_shot_id=preserved_studio_id,
+                    reel=preserved_reel,
+                )
+            )
             sh["id"] = key
+            delta_rev = sh["revision"]
+            delta_after = {"range": [a, b]}
         else:
             marks = [0, *(x["cuts"] if action == "confirm" else [x["index"]]), extent(sh)]
             require(marks == sorted(set(marks)), "Cuts must be distinct interior frames in order")
-            strip[i : i + 1] = [
-                new_shot(sh["source"], sh["start"] + a, sh["start"] + b)
-                for a, b in zip(marks, marks[1:])
+            preserved_studio_id = sh.get("studio_shot_id")
+            new_parts = [
+                new_shot(
+                    sh["source"],
+                    sh["start"] + a,
+                    sh["start"] + b,
+                    studio_shot_id=preserved_studio_id,
+                )
+                for a, b in itertools.pairwise(marks)
             ]
+            strip[i : i + 1] = new_parts
+            delta_after = {
+                "splits": [{"shot_id": p["id"], "range": [p["start"], p["end"]]} for p in new_parts]
+            }
     duration(sum(map(extent, strip)), s["rate"])
     s["timeline"] = uid()
+    if "lineage" in s:
+        record_edit_delta(
+            s,
+            action,
+            shot_id=delta_shot_id,
+            revision=delta_rev,
+            before=delta_before,
+            after=delta_after,
+        )
 
 
 def invalidate(sh):
@@ -151,8 +211,37 @@ def look(s, x):
         all(r["kind"] == "reference" for r in refs) and len({r["sha"] for r in refs}) == len(refs),
         "Pin distinct reference images",
     )
-    item = record(**{**x, "references": refs})
+    payload = dict(x)
+    lineage_in = payload.pop("lineage", None)
+    casting_in = payload.pop("casting_decisions", None)
+    chars_in = payload.pop("characters", None)
+    merged_lineage = None
+    if lineage_in or casting_in or chars_in:
+        lin_payload = dict(lineage_in or {})
+        if casting_in:
+            lin_payload.setdefault("casting_decisions", [])
+            lin_payload["casting_decisions"] = [*lin_payload["casting_decisions"], *casting_in]
+        if chars_in:
+            lin_payload.setdefault("characters", [])
+            lin_payload["characters"] = [*lin_payload["characters"], *chars_in]
+        merged_lineage = import_lineage(s, lin_payload)
+    extra = (
+        {"upstream_lineage_sha256": merged_lineage["upstream_sha256"]}
+        if merged_lineage is not None
+        else {}
+    )
+    item = record(**{**payload, "references": refs, **extra})
     s["looks"].append(item)
+    if "lineage" in s:
+        record_edit_delta(
+            s,
+            "look",
+            params={
+                "look_id": item["id"],
+                "look_sha": item["sha"],
+                "reference_shas": [r["sha"] for r in refs],
+            },
+        )
     for sh in s["shots"]:
         if (
             not sh["locked"]
@@ -215,6 +304,19 @@ def annotate(s, key, x):
     sh["note"] = item["id"]
     sh.pop("mask", None)
     invalidate(sh)
+    if "lineage" in s:
+        record_edit_delta(
+            s,
+            "grade",
+            shot_id=key,
+            revision=sh["revision"],
+            params={
+                "primitive": x["primitive"],
+                "range": [x["start"], x["end"]],
+                "grade": x["grade"],
+                "note_sha": item["sha"],
+            },
+        )
     return item["id"]
 
 
@@ -228,6 +330,66 @@ def current_mask(s, sh):
 def mask_review(s, m):
     if m:
         return next((r for r in reversed(s["reviews"]) if r.get("mask") == m["id"]), None)
+
+
+def review_mask(s, mask_id, x):
+    """Validate and record a mask review, enforcing reviewed temporal boundary seams."""
+    m = get(s["masks"], mask_id)
+    sh = shot(s, m["shot"])
+    require(
+        m["support_sha"] == x["support_sha"] and current_mask(s, sh) == m,
+        "Support changed",
+        "approval_stale",
+        409,
+    )
+    boundaries = m.get("boundaries") or []
+    unreviewed = list(m.get("unreviewed_boundaries") or [])
+    reviewed_in = set(x.get("reviewed_boundaries") or [])
+    accept_boundaries = bool(x.get("accept_boundaries", False))
+
+    if x["accept"]:
+        if unreviewed:
+            drifted = {int(b["seam_index"]) for b in boundaries if b.get("drift_detected")}
+            require(
+                drifted.issubset(reviewed_in),
+                "Review or anchor drifted chunk boundary seams before approval",
+                "mask_unreviewed",
+                409,
+            )
+            remaining = [
+                idx
+                for idx in unreviewed
+                if idx not in reviewed_in and not (accept_boundaries and idx not in drifted)
+            ]
+            require(
+                not remaining,
+                "Review all temporal chunk boundaries before approving matte",
+                "mask_unreviewed",
+                409,
+            )
+            for b in boundaries:
+                b["status"] = "reviewed"
+            m["unreviewed_boundaries"] = []
+            # Clear blocked flags that came solely from now-reviewed seam drift frames if explicitly reviewed.
+            drift_frames = {int(b["handoff_frame"]) for b in boundaries if int(b["seam_index"]) in reviewed_in}
+            non_boundary_blocked = [f for f in m.get("blocked", []) if f not in drift_frames]
+            require(
+                not (m["missing"] or non_boundary_blocked),
+                "Correct missing or uncertain frames before approval",
+                "mask_unreviewed",
+                409,
+            )
+        else:
+            require(
+                not (m["missing"] or m.get("blocked")),
+                "Correct missing or uncertain frames before approval",
+                "mask_unreviewed",
+                409,
+            )
+
+    s["reviews"].append(record(mask=mask_id, reviewer="owner", **x))
+    if sh["selection"] != "original":
+        invalidate(sh)
 
 
 def binding(s, sh):
@@ -339,8 +501,8 @@ def blockers(s, n):
     elif primitive == "localized_edit":
         if not n["anchors"]:
             yield "Draw a region on an exact frame."
-        review = mask_review(s, current_mask(s, shot(s, n["shot"], False)))
-        if not review or not review["accept"]:
+        review_rec = mask_review(s, current_mask(s, shot(s, n["shot"], False)))
+        if not review_rec or not review_rec["accept"]:
             yield "No reviewed temporal support for this parent."
     elif primitive == "global_restyle":
         if n["anchors"]:
@@ -371,28 +533,38 @@ def tracking_plan(s, annotation, mask_id, support_sha):
     )
     profile = tracker_profile()
     w, h = s["size"]
+    max_total = int(profile.get("max_total_frames", profile["max_frames"]))
     require(
-        n["end"] - n["start"] <= profile["max_frames"] and w * h <= profile["max_pixels"],
-        "Track at most 120 frames on a canvas up to 2,073,600 pixels",
+        n["end"] - n["start"] <= max_total and w * h <= profile["max_pixels"],
+        f"Track at most {max_total} frames on a canvas up to 2,073,600 pixels",
         "unsupported_controls",
+    )
+    chunk_plan = plan_tracking_chunks(
+        n["start"],
+        n["end"],
+        n["anchors"],
+        chunk_frames=int(profile.get("chunk_frames", profile["max_frames"])),
+        overlap_frames=int(profile.get("overlap_frames", 8)),
     )
     src = s["sources"][sh["source"]]
     parent = s["versions"][n["parent"]] if n["parent"] else src
-    op = dict(
-        id=uid(),
-        helper_kind="tracking",
-        primitive=n["primitive"],
-        shot=sh["id"],
-        revision=sh["revision"],
-        binding=binding(s, sh),
-        note=n,
-        parent=n["parent"],
-        source=sh["source"],
-        range=[sh["start"], sh["end"]],
-        rect=parent.get("rect", src["rect"]),
-        previous=mask_id,
-        blockers=[],
-    )
+    op = {
+        "id": uid(),
+        "helper_kind": "tracking",
+        "primitive": n["primitive"],
+        "shot": sh["id"],
+        "revision": sh["revision"],
+        "binding": binding(s, sh),
+        "note": n,
+        "parent": n["parent"],
+        "source": sh["source"],
+        "range": [sh["start"], sh["end"]],
+        "rect": parent.get("rect", src["rect"]),
+        "previous": mask_id,
+        "chunks": chunk_plan["chunks"],
+        "seams": chunk_plan["seams"],
+        "blockers": [],
+    }
     return _quote(s, "tracking", [op], [], profile)
 
 
@@ -404,12 +576,12 @@ def plan(s, stage, targets):
         if stage == "final":
             v, sh = candidate(s, target, "preview")
             require(sh["preview"] == v["id"], "Preview not selected", "approval_stale", 409)
-            extra = dict(
-                preview=v["id"],
-                acceptance=accepted(s, v["id"]),
-                preview_artifact=v["artifact"],
-                canonical=v["canonical"],
-            )
+            extra = {
+                "preview": v["id"],
+                "acceptance": accepted(s, v["id"]),
+                "preview_artifact": v["artifact"],
+                "canonical": v["canonical"],
+            }
         else:
             sh = shot(s, target, False)
             if sh["locked"]:
@@ -427,20 +599,20 @@ def plan(s, stage, targets):
         if primitive == "global_restyle":
             extra.update(controls=["depth", "edge"], look=s["looks"][-1] if s["looks"] else None)
         operations.append(
-            dict(
-                id=uid(),
-                shot=sh["id"],
-                revision=sh["revision"],
-                binding=binding(s, sh),
-                note=n,
-                primitive=primitive,
-                parent=n["parent"],
-                source=sh["source"],
-                range=[sh["start"], sh["end"]],
-                blockers=reasons,
-                dependencies=[],
+            {
+                "id": uid(),
+                "shot": sh["id"],
+                "revision": sh["revision"],
+                "binding": binding(s, sh),
+                "note": n,
+                "primitive": primitive,
+                "parent": n["parent"],
+                "source": sh["source"],
+                "range": [sh["start"], sh["end"]],
+                "blockers": reasons,
+                "dependencies": [],
                 **extra,
-            )
+            }
         )
     require(operations, "No unlocked shots", "locked_shot", 409)
     return _quote(s, stage, operations, excluded, PROFILE)
@@ -449,7 +621,7 @@ def plan(s, stage, targets):
 def _quote(s, stage, operations, excluded, profile):
     blocked = any(op["blockers"] for op in operations)
     quote_id = uid()
-    plan = record(
+    plan_rec = record(
         stage=stage,
         operations=operations,
         excluded=excluded,
@@ -463,7 +635,7 @@ def _quote(s, stage, operations, excluded, profile):
     cost = None if blocked else 0
     quote = record(
         id=quote_id,
-        plan_sha=plan["sha"],
+        plan_sha=plan_rec["sha"],
         tariff=TARIFF,
         expires=int(time()) + 900,
         currency="USD",
@@ -472,19 +644,19 @@ def _quote(s, stage, operations, excluded, profile):
         upper=cost,
         eta=None,
         lines=[
-            dict(helper_id=op["id"], upper=cost, attempts=1)
+            {"helper_id": op["id"], "upper": cost, "attempts": 1}
             if stage == "tracking"
-            else dict(operation=op["id"], upper=cost, attempts=1)
+            else {"operation": op["id"], "upper": cost, "attempts": 1}
             for op in operations
         ],
     )
-    s["plans"][plan["id"]] = {"plan": plan, "quote": quote}
-    return plan["id"]
+    s["plans"][plan_rec["id"]] = {"plan": plan_rec, "quote": quote}
+    return plan_rec["id"]
 
 
 def authorize(c, s, key, x):
-    bundle = get(s["plans"], key)
-    p, q = bundle["plan"], bundle["quote"]
+    bundle_rec = get(s["plans"], key)
+    p, q = bundle_rec["plan"], bundle_rec["quote"]
     tracking = p["stage"] == "tracking"
     require(
         not p["blocked"] and p["profile"] == (tracker_profile() if tracking else PROFILE),
@@ -536,20 +708,20 @@ def authorize(c, s, key, x):
                 c,
                 s["id"],
                 p["stage"],
-                dict(
-                    plan=key,
-                    shot=sh["id"],
-                    sha=p["sha"],
+                {
+                    "plan": key,
+                    "shot": sh["id"],
+                    "sha": p["sha"],
                     **(
                         {"helper_id": op["id"], "helper_kind": "tracking"}
                         if tracking
                         else {"operation": op["id"]}
                     ),
-                ),
+                },
             )
         )
     scope = (
-        dict(scope="tracking", helper_ids=[op["id"] for op in p["operations"]]) if tracking else {}
+        {"scope": "tracking", "helper_ids": [op["id"] for op in p["operations"]]} if tracking else {}
     )
     s["authorizations"][key] = record(**x, jobs=jobs, owner="owner", **scope)
     return jobs
@@ -558,10 +730,10 @@ def authorize(c, s, key, x):
 def _check_lineage(s):
     # The escape hatch includes rejected and superseded takes as well as current selections.
     for v in s["versions"].values():
-        bundle = get(s["plans"], v["plan"])
+        bundle_rec = get(s["plans"], v["plan"])
         authorization = get(s["authorizations"], v["plan"])
-        plan, quote = bundle["plan"], bundle["quote"]
-        op = next((o for o in plan["operations"] if o["id"] == v["operation"]), None)
+        plan_rec, quote = bundle_rec["plan"], bundle_rec["quote"]
+        op = next((o for o in plan_rec["operations"] if o["id"] == v["operation"]), None)
         src = get(s["sources"], v["source"])
         parent = get(s["versions"], v["parent"]) if v["parent"] else src
         require(
@@ -572,9 +744,9 @@ def _check_lineage(s):
             and op["parent"] == v["parent"]
             and op["note"]["parent_sha"] == parent["canonical"]
             and op["note"] == get(s["notes"], op["note"]["id"])
-            and plan["stage"] == v["stage"]
-            and plan["sha"] == v["plan_sha"]
-            and authorization["plan_sha"] == quote["plan_sha"] == plan["sha"]
+            and plan_rec["stage"] == v["stage"]
+            and plan_rec["sha"] == v["plan_sha"]
+            and authorization["plan_sha"] == quote["plan_sha"] == plan_rec["sha"]
             and authorization["quote_sha"] == quote["sha"]
             and all(get(s["assets"], k)["sha"] == h for k, h in op["note"]["assets"].items()),
             "Incomplete take provenance",
@@ -582,11 +754,11 @@ def _check_lineage(s):
             409,
         )
         if v["stage"] == "final":
-            preview = get(s["versions"], v["preview"])
+            preview_rec = get(s["versions"], v["preview"])
             require(
-                preview["id"] == op["preview"]
-                and preview["artifact"] == op["preview_artifact"]
-                and preview["canonical"] == op["canonical"] == v["canonical"],
+                preview_rec["id"] == op["preview"]
+                and preview_rec["artifact"] == op["preview_artifact"]
+                and preview_rec["canonical"] == op["canonical"] == v["canonical"],
                 "Missing approved preview lineage",
                 "export_incompatible",
                 409,
@@ -631,5 +803,5 @@ def selections(s):
                 409,
             )
             approval = accepted(s, key)
-        selected.append(dict(shot=sh["id"], version=key, approval=approval))
+        selected.append({"shot": sh["id"], "version": key, "approval": approval})
     return selected

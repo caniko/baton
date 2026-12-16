@@ -8,6 +8,9 @@ dependencies = [
   "opencv-python-headless",
 ]
 
+[project.scripts]
+baton = "baton.cli:main"
+
 [dependency-groups]
 dev = ["pytest", "httpx2", "jsonschema>=4.26", "pyyaml", "ruff", "playwright"]
 

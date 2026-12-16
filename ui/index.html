@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baton · Screening Room</title>
+  <link data-trunk rel="rust" data-bin="baton">
+  <style>
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#101113; color:#f5f3ee; color-scheme:dark }
+    canvas { display:block; touch-action:none }
+    /* GPUI paints the controls. Native browser fields provide keyboard, IME and accessibility. */
+    #controls { position:fixed; inset:0; z-index:2; pointer-events:none }
+    #controls > * { box-sizing:border-box; position:absolute; margin:0; padding:0; border:0; opacity:0 }
+    #controls :is(button,input,select) { pointer-events:auto; cursor:pointer }
+    #controls :disabled { cursor:not-allowed }
+    #controls :focus-visible { opacity:1; outline:2px solid #f2b561; border-radius:5px; background:transparent; color:transparent }
+    #controls select option { color:#f5f3ee; background:#26272a }
+    #controls input[type=range] { appearance:none }
+    #controls input[type=range]::-webkit-slider-thumb { appearance:none; width:12px; height:32px }
+    #controls input[type=range]::-moz-range-thumb { opacity:0 }
+    #controls input[type=range]::-moz-range-track { background:transparent }
+    #controls input:is([type=text],[type=password],[type=number]):focus { opacity:1; padding-inline:8px; background:#26272a; color:#f5f3ee; cursor:text }
+    #controls :is(input[type=checkbox],input[type=range]) { accent-color:#f2b561 }
+    #notice { width:1px; height:1px; overflow:hidden }
+  </style>
+</head>
+<body>
+  <noscript>Enable JavaScript to run the Baton WebAssembly client.</noscript>
+  <script>
+    // Keep GPUI's scroll containers reachable through the native input overlay.
+    document.addEventListener("wheel", event => {
+      if (event.target.closest("#controls")) {
+        event.preventDefault();
+        document.querySelector("canvas")?.dispatchEvent(new WheelEvent("wheel", event));
+      }
+    }, { passive: false });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Tab") return;
+      const sheet = document.querySelector("#controls[aria-modal]");
+      if (!sheet) return;
+      const items = [...sheet.querySelectorAll("[tabindex]:enabled")].sort((a,b) => a.tabIndex - b.tabIndex);
+      const first = items[0], last = items.at(-1);
+      if (!sheet.contains(event.target) || event.target === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    });
+  </script>
+</body>
+</html>

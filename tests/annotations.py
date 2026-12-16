@@ -37,34 +37,33 @@ def inspect(browser, dpr, zoom, side):
     page.get_by_label("Operation").select_option("localized_edit")
     page.get_by_label("Revision note").fill("Repair region")
     page.get_by_label("Frame", exact=True).fill("3")
-    layer = page.locator("canvas")
-    expect(layer).to_have_css("pointer-events", "auto")
-    layer.click(position={"x": 4, "y": 40})
-    expect(page.get_by_text("Start inside the picture, not the bars.")).to_be_visible()
-    page.get_by_title("Next frame").click()
-    page.get_by_alt_text("Frame 4", exact=True).wait_for()
-    page.get_by_title("Previous frame").click()
-    page.get_by_alt_text("Frame 3", exact=True).wait_for()
+    layer = page.locator("#monitor")
+    expect(layer).to_have_accessible_name("Frame 3")
+    rect = layer.bounding_box()
+    page.mouse.click(rect["x"] + 4, rect["y"] + 40)
+    expect(page.get_by_role("alert")).to_have_text("Start inside the picture, not the bars.")
+    click("+1")
+    expect(layer).to_have_accessible_name("Frame 4")
+    click("−1")
+    expect(layer).to_have_accessible_name("Frame 3")
     expect(page.get_by_role("alert")).to_have_count(0)
-    # Clearing the alert resizes the stage before ResizeObserver updates the canvas.
-    rect = page.locator(".stage").bounding_box()
+    rect = layer.bounding_box()
     page.set_viewport_size({"width": 1440, "height": 900 + side - round(rect["height"])})
     if zoom == 2:
         click("2×")
     page.wait_for_function(
-        "n=>Math.round(document.querySelector('canvas').getBoundingClientRect().width)===n",
+        "n=>Math.round(Number(document.querySelector('#monitor').dataset.picture.split(',')[2]))===n",
         arg=side * zoom,
     )
-    rect = layer.bounding_box()
+    left, top, width, height = map(float, layer.get_attribute("data-picture").split(","))
     vertices = [(0.375, 0.25), (0.625, 0.25), (0.625, 0.375), (0.375, 0.375)]
     for i, (x, y) in enumerate(vertices):
-        page.mouse.move(rect["x"] + rect["width"] * x, rect["y"] + rect["height"] * y)
+        page.mouse.move(left + width * x, top + height * y)
         if i == 0:
             page.mouse.down()
     page.mouse.up()
-    expect(page.get_by_text("1 anchors", exact=False)).to_be_visible()
     page.get_by_role("button", name="Save note", exact=False).click()
-    page.get_by_alt_text("Authored matte and expanded support").wait_for()
+    expect(layer).to_have_attribute("data-layers", "2")
     url = base + "/api/v1/projects/" + page.url.split("#")[1]
     project = page.request.get(url).json()
     (shot,) = project["shots"]
@@ -79,11 +78,12 @@ def inspect(browser, dpr, zoom, side):
     click("Trim / cuts")
     checks = page.get_by_role("dialog").get_by_role("checkbox")
     expect(checks).to_have_count(3)
-    for index in (0, 1):
-        checks.nth(index).uncheck()
+    for frame in (1, 2):
+        page.get_by_role("checkbox", name=f"Cut at {frame}").uncheck()
+    expect(page.get_by_role("checkbox", name="Cut at 4")).to_be_checked()
     page.screenshot(path=root / f"cuts-{dpr}-{zoom}.png")
     click("Confirm cuts")
-    expect(page.locator(".cell")).to_have_count(2)
+    expect(page.get_by_role("checkbox", name="Select shot 2")).to_be_visible()
     edited = page.request.get(url).json()
     assert [(s["start"], s["end"], s["note"]) for s in edited["shots"]] == [
         (0, 4, None),
@@ -110,8 +110,16 @@ def inspect(browser, dpr, zoom, side):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-    try:
-        assert inspect(browser, 1, 1, 400) == inspect(browser, 2, 2, 480)
-    finally:
-        browser.close()
+    masks = []
+    for dpr, zoom, side in [(1, 1, 400), (2, 2, 480)]:
+        # GPUI measures the physical canvas using devicePixelContentBoxSize.
+        # Emulating window.devicePixelRatio alone leaves Chromium's surface at 1×.
+        browser = pw.chromium.launch(
+            executable_path=shutil.which("chromium"),
+            args=["--enable-unsafe-swiftshader", f"--force-device-scale-factor={dpr}"],
+        )
+        try:
+            masks.append(inspect(browser, dpr, zoom, side))
+        finally:
+            browser.close()
+    assert masks[0] == masks[1]

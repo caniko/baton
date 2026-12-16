@@ -2,6 +2,7 @@ import json
 from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 import cv2
 import numpy as np
@@ -13,8 +14,9 @@ from baton.contracts import Grade, Interpretation
 from baton.domain import edit, new_shot
 from baton.interchange import wav
 from baton.media import detect, frame_keys, ingest, picture, sequence, sound, space, video
+from baton.panel import collect, freeze, prepare
 from baton.pixels import REC709, composite, cube, effective, grade, png, polygon, read_png
-from baton.store import SCRATCH, Problem, keep, put, verified
+from baton.store import SCRATCH, Problem, keep, put, sha, verified
 
 
 def clip(tmp, tags=True, extra=(), audio=(), filters=""):
@@ -257,6 +259,148 @@ def test_G07_suggest_then_correct():
     edit(s, dict(action="confirm", target=sh["id"], cuts=[4]))
     assert [(a["start"], a["end"], a["note"]) for a in s["shots"]] == [(0, 4, None), (4, 14, None)]
     print("G07 suggestions", marks, "confirmed only frame 4")
+
+
+def test_G28_freeze_rejects_missing_clearance_and_incompatible_playback(tmp_path):
+    intake, frozen = tmp_path / "intake", tmp_path / "frozen"
+    brief = dict(palette="gold", texture="grain", lighting="warm", preserve="framing")
+    for i in range(3):
+        folder = intake / str(i)
+        folder.mkdir(parents=True)
+        (folder / "brief.json").write_text(json.dumps(brief))
+        (folder / "look-1.png").write_bytes(png(np.zeros((72, 128, 3), np.uint16)))
+        for source in ("unreal", "blender", "live"):
+            (folder / f"{source}.mov").write_bytes(source.encode())
+        if i:
+            (folder / "rights.txt").write_bytes(b"synthetic test")
+            clip(folder, filters=f"hue=h={i * 45}").rename(folder / "original.mp4")
+
+    first = intake / "0"
+    original = first / "original.mp4"
+    clip(first, extra=["-pix_fmt", "yuv444p"]).rename(original)
+    with pytest.raises(Problem, match="rights"):
+        freeze(intake, frozen)
+    rights = first / "rights.txt"
+    rights.write_bytes(b"synthetic test")
+    with pytest.raises(Problem, match="4:2:0"):
+        freeze(intake, frozen)
+    assert not frozen.exists()
+
+    clip(first).replace(original)
+    study_sha = freeze(intake, frozen)
+    study = (frozen / "study.json").read_bytes()
+    assert sha(study) == study_sha
+    seq = json.loads(study)["sequences"][0]
+    rights.write_bytes(b"revised")
+    assert (frozen / "vault" / seq["rights"]).read_bytes() == b"synthetic test"
+    assert (frozen / "vault" / seq["original"]).read_bytes() == original.read_bytes()
+    with pytest.raises(Problem, match="new study directory"):
+        freeze(intake, frozen)
+
+
+def test_G28_blind_packets_bind_each_return_to_the_right_take(tmp_path):
+    # Synthetic packet and scoring regression only. These are not panel results.
+    def store(data):
+        key = sha(data)
+        (tmp_path / key).write_bytes(data)
+        return key
+
+    movies = []
+    for i in range(3):
+        path = clip(tmp_path, extra=["-metadata", "title=private-title"], filters=f"hue=h={i * 45}")
+        movies.append(store(path.read_bytes()))
+        path.unlink()
+    ref = store(png(np.zeros((72, 128, 3), np.uint16)))
+    sequences = [
+        dict(
+            original=m,
+            unreal=movies[0],
+            blender=movies[1],
+            live=movies[2],
+            rights=store(b"synthetic test"),
+            references=[ref],
+            palette="gold",
+            texture="grain",
+            lighting="warm",
+            preserve="framing",
+        )
+        for m in movies
+    ]
+    study = tmp_path / "study.json"
+    study.write_text(json.dumps(dict(sequences=sequences)))
+    takes = tmp_path / "takes.json"
+    variants = [
+        dict(
+            original=movies[i],
+            kind=kind,
+            movie=movies[(n + 1) % 3],
+            receipt=store(str(n).encode()),
+            charged_micros=0,
+        )
+        for n, (i, kind) in enumerate(
+            [
+                (0, "candidate"),
+                (1, "candidate"),
+                (2, "candidate"),
+                (0, "candidate"),
+                (0, "deterministic"),
+            ]
+        )
+    ]
+    takes.write_text(json.dumps(dict(study_sha=sha(study.read_bytes()), takes=variants)))
+    root = tmp_path / "panel"
+    prepare(study, takes, tmp_path, root)
+    private = root / "private"
+    key = json.loads((private / "key.json").read_bytes())
+    returns = tmp_path / "returns"
+    returns.mkdir()
+    result = tmp_path / "result"
+    flagged = "candidate:" + variants[3]["receipt"]
+    for packet, labels in key.items():
+        name = packet + ".json"
+        with ZipFile(root / "packets" / (packet + ".zip")) as z:
+            form = json.loads(z.read(name))
+            order = [v for group in json.loads(z.read("playlist.json")) for v in group["movies"]]
+            assert order == [a["label"] + ".mp4" for a in form["answers"]]
+            for member in z.namelist():
+                data = z.read(member)
+                assert b"private-title" not in data and b"candidate:" not in data
+                assert all(m.encode() not in data for m in movies)
+                if member.endswith(".mp4"):
+                    assert data.index(b"moov") < data.index(b"mdat")
+        form["independent"] = True
+        for answer in form["answers"]:
+            assert answer["cohesion"] is None and answer["defects"] is None
+            answer.update(cohesion=5, alignment=4, preservation=4, observations="test", defects=[])
+            if labels[answer["label"]][1] == flagged:
+                answer["defects"].append(
+                    dict(frame=23, severity="severe", description="drift", disposition="open")
+                )
+        path = returns / name
+        path.write_text(json.dumps(form))
+    correct = path.read_bytes()
+    form["independent"] = False
+    path.write_text(json.dumps(form))
+    with pytest.raises(Problem, match="non-independent"):
+        collect(private, returns, result)
+    form["independent"] = True
+    form["answers"][0]["label"] = form["answers"][1]["label"]
+    path.write_text(json.dumps(form))
+    with pytest.raises(Problem, match="answers"):
+        collect(private, returns, result)
+    assert not result.exists()
+    path.write_bytes(correct)
+    (private / "takes.json").write_bytes(takes.read_bytes() + b" ")
+    with pytest.raises(Problem, match="Changed"):
+        collect(private, returns, result)
+    (private / "takes.json").write_bytes(takes.read_bytes())
+    collect(private, returns, result)
+    scores = json.loads((result / "summary.json").read_bytes())
+    assert not scores[movies[0]][flagged]["threshold_met"]
+    assert scores[movies[0]]["candidate:" + variants[0]["receipt"]]["threshold_met"]
+    assert scores[movies[0]]["deterministic"]["threshold_met"]
+    assert "deterministic" not in scores[movies[1]]
+    assert (result / "forms" / name).read_bytes() == correct
 
 
 def test_G30_resource_rejection():

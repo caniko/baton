@@ -1,0 +1,43 @@
+[package]
+name = "baton"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "baton"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "bcf01c850af39599443207298e9d4623d6863056", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4", "js"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "bcf01c850af39599443207298e9d4623d6863056", default-features = false, features = ["wayland"] }
+gstreamer = "0.24"
+gstreamer-app = "0.24"
+ureq = { version = "3", default-features = false }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "bcf01c850af39599443207298e9d4623d6863056", default-features = false }
+wasm-bindgen = "=0.2.129"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+    "Window", "Document", "Location", "HtmlElement", "HtmlInputElement", "HtmlSelectElement",
+    "HtmlAnchorElement", "HtmlVideoElement", "HtmlMediaElement", "CssStyleDeclaration", "DomRect",
+    "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageData", "HtmlCollection", "Element", "Node",
+    "Event", "KeyboardEvent", "FileList", "File", "Blob", "DragEvent", "DataTransfer", "Headers",
+    "Request", "RequestInit", "RequestRedirect", "Response", "MediaError", "History"
+] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "debuginfo"

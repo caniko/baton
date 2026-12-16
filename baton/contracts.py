@@ -1,4 +1,4 @@
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -13,6 +13,8 @@ Unit = Annotated[float, Field(ge=0, le=1)]
 Primitive = Literal["deterministic", "localized_edit", "global_restyle"]
 Rate = Literal[*RATES]
 Targets = Annotated[list[ID], Field(min_length=1, max_length=256)]
+ColorSpace = Literal["rec709", "bt709", "bt2020_sdr", "bt2020_pq", "bt2020_hlg", "acescg"]
+ExportFormat = Literal["hevc", "h264", "prores", "png_sequence", "exr_sequence", "wav", "otio", "edl"]
 
 
 class Command(BaseModel):
@@ -25,6 +27,7 @@ class Project(Command):
     name: Text
     rate: Rate
     size: list[int] = [1920, 1080]
+    color_space: ColorSpace = "rec709"
 
     @model_validator(mode="after")
     def dimensions(self):
@@ -51,16 +54,28 @@ class Upload(Command):
 
 
 class Interpretation(Command):
-    color: Literal["tags", "bt709-limited", "bt709-full", "srgb"] = "tags"
+    color: Literal[
+        "tags",
+        "bt709-limited",
+        "bt709-full",
+        "srgb",
+        "bt2020-sdr",
+        "bt2020-pq",
+        "bt2020-hlg",
+        "acescg",
+    ] = "tags"
     png_rate: Rate | None = None
     flatten: Literal["black", "white"] | None = None
     audio_stream: Annotated[int, Field(ge=0)] | None = None
+    frame_origin: Annotated[int, Field(ge=0, le=1_000_000)] | None = None
+    audio_file: Hash | None = None
+    audio_offset_samples: int = 0
 
 
 class Complete(Interpretation):
     sha: Hash
     kind: Literal["video", "sequence", "reference", "lut"]
-    others: list[ID] = Field(default_factory=list, max_length=10799)
+    others: list[ID] = Field(default_factory=list, max_length=432000)
 
 
 class Edit(Command):
@@ -85,6 +100,34 @@ class Look(Command):
     references: list[Reference] = Field(min_length=1, max_length=3)
     intent: Text
     preserve: Text
+    casting_decisions: list[dict[str, Any]] | None = None
+    characters: list[dict[str, Any]] | None = None
+    lineage: dict[str, Any] | None = None
+
+
+class LineageImport(Command):
+    studio_shot_id: str | None = None
+    studio_project_id: str | None = None
+    shot_spec_sha256: Hash | None = None
+    shot_spec: dict[str, Any] | None = None
+    cast_handoffs: list[dict[str, Any]] = Field(default_factory=list)
+    casting_decisions: list[dict[str, Any]] = Field(default_factory=list)
+    characters: list[dict[str, Any]] = Field(default_factory=list)
+    audio_manifests: list[dict[str, Any]] = Field(default_factory=list)
+    performance_manifests: list[dict[str, Any]] = Field(default_factory=list)
+    render_manifests: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class StudioBriefImport(BaseModel):
+    model_config = ConfigDict(extra="allow", allow_inf_nan=False)
+
+
+class ExportRequest(Command):
+    mode: Literal["review_archive", "selected_only"] = "review_archive"
+    formats: list[ExportFormat] | None = None
+    hevc_bit_depth: Literal[8, 10] = 10
+    frame_origin: Literal[0, 1] = 1
+    color_space: ColorSpace | None = None
 
 
 class Point(Command):
@@ -158,6 +201,8 @@ class TrackingPlanRequest(Command):
 class MaskReview(Command):
     support_sha: Hash
     accept: bool
+    reviewed_boundaries: list[int] = Field(default_factory=list, max_length=256)
+    accept_boundaries: bool = False
 
 
 class BatchNotes(Command):

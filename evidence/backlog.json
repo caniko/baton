@@ -21,6 +21,18 @@
       "evidence/FO-002/gpu-smoke.sh",
       "evidence/FO-002/rocm-smoke.sh",
       "evidence/FO-002/rocm_smoke.py",
+      "evidence/FO-002/wan.lock",
+      "evidence/FO-002/wan-probe.sh",
+      "evidence/FO-002/wan_probe.py",
+      "evidence/FO-002/wan-probe.log",
+      "evidence/FO-002/wan-cpu.sh",
+      "evidence/FO-002/wan_cpu.py",
+      "evidence/FO-002/wan-cpu.log",
+      "evidence/FO-002/cpu-nine.json",
+      "evidence/FO-002/wan-cuda.sh",
+      "evidence/FO-002/wan_cuda.py",
+      "evidence/FO-002/nomad-nine.json",
+      "evidence/FO-002/nomad-preview.json",
       "evidence/FO-002/controls.log"
     ]
   },
@@ -35,6 +47,10 @@
       "evidence/FO-002/continuation.json",
       "baton/model_fixture.py",
       "evidence/FO-002/controls.log",
+      "evidence/FO-002/wan_qc.py",
+      "evidence/FO-002/cpu-nine.json",
+      "evidence/FO-002/nomad-nine.json",
+      "evidence/FO-002/nomad-preview.json",
       "evidence/FO-032/external-protocol.md"
     ]
   },
@@ -427,6 +443,7 @@
     "evidence": [
       "evidence/FO-004/spike.json",
       "evidence/FO-032/external-protocol.md",
+      "baton/panel.py",
       "baton/qualification.py"
     ]
   },

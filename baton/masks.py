@@ -88,21 +88,41 @@ def inspect(n, size, count, rect, *, tracked=None, tracking=None):
         overlay[raw > 0] = [119, 239, 200, 125]
         overlays[str(i)] = matte(overlay)
         if i in anchors:
-            authored[str(i)] = dict(candidate=candidate, effective=key, overlay=overlays[str(i)])
-    manifest = dict(
-        frames=frames,
-        dimensions=size,
-        range=[n["start"], n["end"]],
-        parent=n["parent_sha"],
-        rect=rect,
-        candidates=candidates,
-        annotation=n["sha"],
-        alpha_format="uint16_grayscale",
-        method="SAM 2.1" if tracking else "manual anchors only",
-        tracking=tracking,
-        dilation=n["dilation"],
-        feather=n["feather"],
-    )
+            authored[str(i)] = {"candidate": candidate, "effective": key, "overlay": overlays[str(i)]}
+
+    boundaries = []
+    unreviewed_boundaries = []
+    if tracking:
+        raw_boundaries = tracking.get("receipt", {}).get("boundaries", [])
+        for b in raw_boundaries:
+            b_copy = dict(b)
+            boundaries.append(b_copy)
+            unreviewed_boundaries.append(int(b_copy["seam_index"]))
+            hf = int(b_copy["handoff_frame"])
+            frame_alerts = alerts.setdefault(str(hf), [])
+            if "boundary seam" not in frame_alerts:
+                frame_alerts.append("boundary seam")
+            if b_copy.get("drift_detected"):
+                if "boundary drift" not in frame_alerts:
+                    frame_alerts.append("boundary drift")
+                if hf not in blocked:
+                    blocked.append(hf)
+
+    manifest = {
+        "frames": frames,
+        "dimensions": size,
+        "range": [n["start"], n["end"]],
+        "parent": n["parent_sha"],
+        "rect": rect,
+        "candidates": candidates,
+        "annotation": n["sha"],
+        "alpha_format": "uint16_grayscale",
+        "method": "SAM 2.1" if tracking else "manual anchors only",
+        "tracking": tracking,
+        "boundaries": boundaries,
+        "dilation": n["dilation"],
+        "feather": n["feather"],
+    }
     return record(
         shot=n["shot"],
         note=n["id"],
@@ -110,6 +130,8 @@ def inspect(n, size, count, rect, *, tracked=None, tracking=None):
         overlays=overlays,
         alerts=alerts,
         blocked=blocked,
+        boundaries=boundaries,
+        unreviewed_boundaries=unreviewed_boundaries,
         tracking=tracking and tracking["plan"],
         missing=frames.count(None),
         support_sha=put(rfc8785.dumps(manifest)),
@@ -133,6 +155,6 @@ def export_reviewed(s, root):
         for i, key in data.get("candidates", {}).items():
             shutil.copyfile(verified(key), folder / f"candidate_{int(i):06}.png")
         exported.append(
-            dict(mask=mask["id"], note=mask["note"], review=review["sha"], applied=False)
+            {"mask": mask["id"], "note": mask["note"], "review": review["sha"], "applied": False}
         )
     return exported
